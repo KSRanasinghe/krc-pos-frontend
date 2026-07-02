@@ -1,39 +1,37 @@
+import { Toaster } from 'react-hot-toast';
 import { createBrowserRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
+import Login from "./pages/Login";
+import ProtectedRoutes from './components/auth/ProtectedRoutes';
+import PublicRoutes from './components/auth/PublicRoutes';
 
 const router = createBrowserRouter([
     {
-        path: "/login",
-        element: <div>Login</div>
+        element: <PublicRoutes />,
+        children: [
+            { path: "/login", element: <Login /> },
+        ]
     },
     {
-        path: "/",
-        element: <div>Dashboard</div>
-    },
-    {
-        path: "/orders",
-        element: <div>Orders</div>
-    },
-    {
-        path: "/invoices",
-        element: <div>Invoices</div>
-    },
-    {
-        path: "/services",
-        element: <div>Services</div>
-    },
-    {
-        path: "/payments",
-        element: <div>Payments</div>
-    },
-    {
-        path: "/customers",
-        element: <div>Customers</div>
-    },
+        element: <ProtectedRoutes />,
+        children: [
+            { path: "/", element: <div>Dashboard</div> },
+            { path: "/orders", element: <div>Orders</div> },
+            { path: "/invoices", element: <div>Invoices</div> },
+            { path: "/services", element: <div>Services</div> },
+            { path: "/payments", element: <div>Payments</div> },
+            { path: "/customers", element: <div>Customers</div> },
+        ]
+    }
 ]);
 
 function App() {
-    return <RouterProvider router={router} />;
+    return (
+        <>
+            <Toaster position='top-center' />
+            <RouterProvider router={router} />
+        </>
+    );
 }
 
 export default App;
