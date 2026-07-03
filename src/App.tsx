@@ -4,6 +4,7 @@ import { RouterProvider } from "react-router/dom";
 import Login from "./pages/Login";
 import ProtectedRoutes from './components/auth/ProtectedRoutes';
 import PublicRoutes from './components/auth/PublicRoutes';
+import Dashboard from './pages/Dashboard';
 
 const router = createBrowserRouter([
     {
@@ -15,7 +16,7 @@ const router = createBrowserRouter([
     {
         element: <ProtectedRoutes />,
         children: [
-            { path: "/", element: <div>Dashboard</div> },
+            { path: "/", element: <Dashboard /> },
             { path: "/orders", element: <div>Orders</div> },
             { path: "/invoices", element: <div>Invoices</div> },
             { path: "/services", element: <div>Services</div> },
