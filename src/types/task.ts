@@ -4,7 +4,13 @@ export interface DesignTask {
   isActive: boolean;
 }
 
-export interface TaskVariant {
+export interface TaskVariantReq {
+  label: string;
+  price: number;
+  taskUuid: string;
+}
+
+export interface TaskVariantRes {
   uuid: string;
   label: string;
   price: number;
