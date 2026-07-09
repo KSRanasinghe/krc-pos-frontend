@@ -1,43 +1,23 @@
-import { Outlet, useNavigate } from "react-router"
-import SidebarLink from "./SidebarLink";
-import { CreditCard, FileText, LayoutDashboard, LogOut, Package, ShoppingCart, Users } from "lucide-react";
-import { Button } from "../ui/button";
-
-const links = [
-  { to: "/", icon: LayoutDashboard, label: "Dashboard" },
-  { to: "/orders", icon: ShoppingCart, label: "Orders" },
-  { to: "/invoices", icon: FileText, label: "Invoices" },
-  { to: "/services", icon: Package, label: "Services" },
-  { to: "/customers", icon: Users, label: "Customers" },
-  { to: "/payments", icon: CreditCard, label: "Payments" },
-];
+import { Outlet } from "react-router"
+import { SidebarInset, SidebarProvider, SidebarTrigger } from "../ui/sidebar";
+import AppSidebar from "./AppSidebar";
+import { TooltipProvider } from "../ui/tooltip";
 
 function Layout() {
-  const navigate = useNavigate();
-
-  const handleLogout = () => {
-    localStorage.removeItem("accessToken");
-    localStorage.removeItem("refreshToken");
-    navigate("/login");
-  }
-
   return (
-    <div className="flex h-screen">
-      <aside className="w-64 bg-gray-300 p-4 flex flex-col justify-between">
-        <nav className="flex flex-col gap-2">
-          {links.map((link) => (
-            <SidebarLink key={link.to} to={link.to} icon={link.icon} label={link.label} />
-          ))}
-        </nav>
-        <Button variant="outline" className="flex items-center gap-2" onClick={handleLogout}>
-          <LogOut size={18} />
-          Logout
-        </Button>
-      </aside>
-      <main className="flex-1 p-6 overflow-y-auto">
-        <Outlet />
-      </main>
-    </div>
+    <TooltipProvider>
+      <SidebarProvider>
+        <AppSidebar />
+        <SidebarInset>
+          <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4">
+            <SidebarTrigger className="-ml-1" />
+          </header>
+          <main className="flex-1 p-4">
+            <Outlet />
+          </main>
+        </SidebarInset>
+      </SidebarProvider>
+    </TooltipProvider>
   )
 }
 

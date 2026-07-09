@@ -1,0 +1,70 @@
+import type React from "react";
+import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "../ui/sidebar";
+import { CreditCard, FileText, LayoutDashboard, LogOut, Package, ShoppingCart, Users } from "lucide-react";
+import { NavLink, useNavigate } from "react-router";
+import logoUrl from "@/assets/logo.svg"
+import { Button } from "../ui/button";
+import toast from "react-hot-toast";
+
+const links = [
+  { to: "/", icon: LayoutDashboard, label: "Dashboard" },
+  { to: "/orders", icon: ShoppingCart, label: "Orders" },
+  { to: "/invoices", icon: FileText, label: "Invoices" },
+  { to: "/services", icon: Package, label: "Services" },
+  { to: "/customers", icon: Users, label: "Customers" },
+  { to: "/payments", icon: CreditCard, label: "Payments" },
+];
+
+function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+  const { state } = useSidebar();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    localStorage.removeItem("accessToken");
+    localStorage.removeItem("refreshToken");
+    toast.success("Logged out successfully.");
+    navigate("/login");
+  }
+
+  return (
+    <Sidebar collapsible="icon" {...props}>
+      <SidebarHeader className="h-16 flex justify-center border-b">
+        <div className="flex items-center gap-2 p-2">
+          <img src={logoUrl} className="w-6 h-6 shrink-0" alt="logo" />
+          {state === "expanded" && <span className="font-bold whitespace-nowrap">KR Creations</span>}
+        </div>
+      </SidebarHeader>
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarMenu>
+            {
+              links.map((link) => (
+                <SidebarMenuItem key={link.to}>
+                  <NavLink to={link.to} end>
+                    {({ isActive }) => (
+                      <SidebarMenuButton
+                        className="p-5 hover:bg-gray-200 data-[active=true]:bg-blue-500 data-[active=true]:text-white"
+                        isActive={isActive}
+                        tooltip={link.label}>
+                        <link.icon size={18} />
+                        <span>{link.label}</span>
+                      </SidebarMenuButton>
+                    )}
+                  </NavLink>
+                </SidebarMenuItem>
+              ))
+            }
+          </SidebarMenu>
+        </SidebarGroup>
+      </SidebarContent>
+      <SidebarFooter>
+        <Button variant="outline" className="flex items-center gap-2 border-0 bg-red-500 text-white hover:bg-red-600 hover:text-white" onClick={handleLogout}>
+          <LogOut size={18} />
+          {state === "expanded" && <span className="whitespace-nowrap">Logout</span>}
+        </Button>
+      </SidebarFooter>
+    </Sidebar>
+  )
+}
+
+export default AppSidebar
