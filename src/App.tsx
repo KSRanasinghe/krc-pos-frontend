@@ -7,6 +7,7 @@ import PublicRoutes from './components/auth/PublicRoutes';
 import Dashboard from './pages/Dashboard';
 import Layout from './components/layout/Layout';
 import Service from './pages/Service';
+import Order from './pages/Order';
 
 const router = createBrowserRouter([
     {
@@ -22,7 +23,7 @@ const router = createBrowserRouter([
                 element: <Layout />,
                 children: [
                     { path: "/", element: <Dashboard /> },
-                    { path: "/orders", element: <div>Orders</div> },
+                    { path: "/orders", element: <Order /> },
                     { path: "/invoices", element: <div>Invoices</div> },
                     { path: "/services", element: <Service /> },
                     { path: "/payments", element: <div>Payments</div> },

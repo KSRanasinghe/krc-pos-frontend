@@ -1,0 +1,457 @@
+import { searchByPhone } from '@/api/customer';
+import { createOrder, getAllOrders } from '@/api/order';
+import { findByDesignTaskUuid, getAllTasks } from '@/api/task';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardAction, CardContent, CardHeader } from '@/components/ui/card';
+import { Command, CommandEmpty, CommandItem, CommandList } from '@/components/ui/command';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Field, FieldGroup, FieldLabel, FieldLegend } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Separator } from '@/components/ui/separator';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { ORDER_STATUSES, type CustomerRes, type DesignTask, type OrderItemReq, type OrderStatus, type OrderSummary, type TaskVariantRes, type TempOrderItem } from '@/types';
+import { FormatDate } from '@/utils/FormatDate';
+import { EllipsisVertical, PlusIcon } from 'lucide-react';
+import React, { useCallback, useEffect, useState } from 'react'
+import toast from 'react-hot-toast';
+
+function Order() {
+  //load all tasks
+  const [tasks, setTasks] = useState<DesignTask[]>([]);
+
+  //load task variants
+  const [variants, setVariants] = useState<TaskVariantRes[]>([]);
+
+  const [dialogOpen, setDialogOpen] = useState(false);
+
+  //table filter values & table related
+  const [status, setStatus] = useState<string>("all");
+  const [searchPhone, setSearchPhone] = useState<string>("");
+  const [orders, setOrders] = useState<OrderSummary[]>([]);
+
+  //new order fields
+  const [phone, setPhone] = useState<string>("");
+  const [name, setName] = useState<string>("");
+  const [note, setNote] = useState<string>("");
+  const [popoverOpen, setPopoverOpen] = useState(false);
+  const [customers, setCustomers] = useState<CustomerRes[]>([]);
+  const [selectedCustomer, setSelectedCustomer] = useState<CustomerRes>(null);
+  const [taskUuid, setTaskUuid] = useState<string>("");
+  const [variantUuid, setVariantUuid] = useState<string>("");
+  const [quantity, setQuantity] = useState<number>(1);
+  const [itemReqs, setItemReqs] = useState<TempOrderItem[]>([]);
+
+  //set customers to popover
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (phone.length < 3) {
+        setCustomers([]);
+        return;
+      }
+
+      searchByPhone(phone)
+        .then((res) => {
+          setCustomers(res.data);
+          setPopoverOpen(res.data.length > 0);
+        })
+        .catch(() => toast.error("Search failed"));
+    }, 300); // debounce
+
+    return () => clearTimeout(timer);
+  }, [phone]);
+
+  //get all orders
+  const fetchOrderSummary = useCallback(() => {
+    getAllOrders(status === "all" ? undefined : (status as OrderStatus), searchPhone || undefined)
+      .then((res) => {
+        const sorted = [...res.data].sort(
+          (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        );
+        setOrders(sorted);
+      })
+      .catch(() => toast.error("Failed to load orders"));
+  }, [status, searchPhone]);
+
+  useEffect(() => {
+    fetchOrderSummary();
+  }, [fetchOrderSummary]);
+
+  //load all tasks
+  useEffect(() => {
+    getAllTasks()
+      .then((res) => setTasks(res.data))
+      .catch(() => toast.error("Failed to load services."))
+  }, [dialogOpen]);
+
+  //load task variants
+  const handleTaskChange = (value: string) => {
+    setTaskUuid(value);
+    setVariantUuid("");
+  }
+
+  useEffect(() => {
+    if (!taskUuid) return;
+
+    findByDesignTaskUuid(taskUuid)
+      .then((res) => setVariants(res.data))
+      .catch(() => toast.error("Failed to load service variants."));
+  }, [taskUuid]);
+
+  //handle add to cart
+  const handleAddToCart = () => {
+    const selectedTask = tasks.find(t => t.uuid === taskUuid);
+    const selectedVariant = variants.find(v => v.uuid === variantUuid);
+
+    if (!selectedTask || !selectedVariant) return;
+
+    const newItem: TempOrderItem = {
+      taskName: selectedTask.name,
+      variantUuid: selectedVariant.uuid,
+      variantLabel: selectedVariant.label,
+      price: selectedVariant.price,
+      quantity: quantity
+    }
+
+    setItemReqs([...itemReqs, newItem]);
+    setTaskUuid("");
+    setVariantUuid("");
+    setQuantity(1);
+  }
+
+  const handleDiscard = () => {
+    setPhone("");
+    setName("");
+    setNote("");
+    setTaskUuid("");
+    setVariantUuid("");
+    setQuantity(1);
+    setItemReqs([]);
+  }
+
+  //place new order
+  const handlePlaceOrder = async (e: React.SubmitEvent) => {
+    e.preventDefault();
+
+    if (itemReqs.length === 0) {
+      toast.error('No items to place an order.');
+      return;
+    }
+
+    const orderItemReqs: OrderItemReq[] = itemReqs.map((itemReq) => ({
+      quantity: itemReq.quantity,
+      variantUuid: itemReq.variantUuid
+    }));
+
+    const orderData = {
+      customer: {
+        name: name,
+        phone: phone,
+        note: note
+      },
+      orderItems: orderItemReqs
+    }
+
+    const createPromise = createOrder(orderData);
+
+    toast.promise(createPromise, {
+      loading: 'Please Wait...',
+      success: 'New order placed succesfully.',
+      error: 'Failed to placed the order.'
+    });
+
+    try {
+      await createPromise;
+      handleDiscard();
+      fetchOrderSummary();
+      setDialogOpen(false);
+    } catch (error) {
+      console.log(error);
+    }
+  }
+
+  return (
+    <div className="grid grid-cols-1">
+      <h1 className="font-rajdhani text-2xl mb-3 md:text-3xl font-bold">Orders</h1>
+      <Card className="w-full maxw-sm">
+        <CardHeader>
+          <div className="inline-flex gap-2 flex-wrap">
+            <Select value={status} onValueChange={(value) => setStatus(value as OrderStatus)}>
+              <SelectTrigger className="w-1/2 md:w-1/8">
+                <SelectValue placeholder="Select a status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value='all'>All</SelectItem>
+                {ORDER_STATUSES.map((s) => (
+                  <SelectItem key={s} value={s}>
+                    {s}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Input
+              className="w-1/2 md:w-1/8"
+              id='s_phone'
+              placeholder='Customer Phone No.'
+              type='text'
+              value={searchPhone}
+              onChange={(e) => setSearchPhone(e.target.value)}
+            />
+          </div>
+          <CardAction>
+            <Button variant="outline" className="flex items-center rounded p-2 gap-2" onClick={() => setDialogOpen(true)}>
+              <PlusIcon size={18} />
+              Add
+            </Button>
+          </CardAction>
+        </CardHeader>
+        <CardContent>
+          <Table className="border border-r-0">
+            <TableHeader>
+              <TableRow className="border-b">
+                <TableHead className="border-r border-border font-bold">#</TableHead>
+                <TableHead className="border-r border-border font-bold">Customer</TableHead>
+                <TableHead className="border-r border-border font-bold">Phone No.</TableHead>
+                <TableHead className="border-r border-border font-bold">Inv. No.</TableHead>
+                <TableHead className="border-r border-border font-bold">Status</TableHead>
+                <TableHead className="border-r border-border font-bold">Created At</TableHead>
+                <TableHead className="font-bold">Updated At</TableHead>
+                <TableHead className="border-r border-border font-bold"></TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {orders.length === 0 ? (
+                <TableRow className="border-b">
+                  <TableCell className="border-r border-border text-center text-gray-500" colSpan={8}>No data available.</TableCell>
+                </TableRow>
+              ) :
+                (
+                  orders.map((order, index) => (
+                    <TableRow className="border-b" key={order.uuid}>
+                      <TableCell className="border-r border-border">{index + 1}</TableCell>
+                      <TableCell className="border-r border-border">{`${order.customer.name} - ${order.customer.note}`}</TableCell>
+                      <TableCell className="border-r border-border">{order.customer.phone}</TableCell>
+                      <TableCell className="border-r border-border">
+                        {order.invoiceNo ? order.invoiceNo : <Badge variant='default'>Not Created</Badge>}
+                      </TableCell>
+                      <TableCell className="border-r border-border">{order.status}</TableCell>
+                      <TableCell className="border-r border-border">{FormatDate(order.createdAt)}</TableCell>
+                      <TableCell>{FormatDate(order.updatedAt)}</TableCell>
+                      <TableCell className="border-r border-border text-center">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant='ghost' size='icon'>
+                              <EllipsisVertical size={18} />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align='end'>
+                            <DropdownMenuItem>View Order</DropdownMenuItem>
+                            <DropdownMenuItem>Add Items</DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem>Cancel Order</DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
+      {/* order add dialog */}
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent className="sm:max-w-6xl max-h-[90vh] overflow-y-auto gap-4">
+          <DialogHeader>
+            <DialogTitle className="font-bold text-xl font-rajdhani">New order</DialogTitle>
+          </DialogHeader>
+          <div className="flex flex-col md:flex-row gap-6">
+            <div className='flex flex-col md:w-1/4 gap-6'>
+              <div>
+                <FieldLegend className='font-medium py-2 px-3 bg-gray-100 rounded-2xl'>Customer Details</FieldLegend>
+                <FieldGroup className='gap-4'>
+                  <Field>
+                    <FieldLabel>Customer Phone No.</FieldLabel>
+                    <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
+                      <PopoverTrigger asChild>
+                        <Input
+                          id='phone'
+                          type='text'
+                          required
+                          value={phone}
+                          onChange={(e) => {
+                            setPhone(e.target.value);
+                            setSelectedCustomer(null);
+                            setName("");
+                            setNote("");
+                          }}
+                        />
+                      </PopoverTrigger>
+                      <PopoverContent className='p-0' onOpenAutoFocus={(e) => e.preventDefault()}>
+                        <Command>
+                          <CommandList>
+                            <CommandEmpty className='py-3'>Customer not found.</CommandEmpty>
+                            {customers.map((customer) => (
+                              <CommandItem
+                                key={customer.uuid}
+                                onSelect={() => {
+                                  // fill customer details
+                                  setSelectedCustomer(customer);
+                                  setPhone(customer.phone);
+                                  setName(customer.name);
+                                  setNote(customer.note);
+                                  setPopoverOpen(false);
+                                }}
+                              >
+                                {customer.name} - {customer.phone}
+                              </CommandItem>
+                            ))}
+                          </CommandList>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
+                  </Field>
+                  <Field>
+                    <FieldLabel>Customer Name</FieldLabel>
+                    <Input
+                      id='name'
+                      type='text'
+                      required
+                      value={name}
+                      disabled={!!selectedCustomer}
+                      onChange={(e) => setName(e.target.value)}
+                    />
+                  </Field>
+                  <Field>
+                    <FieldLabel>Note</FieldLabel>
+                    <Input
+                      id='note'
+                      type='text'
+                      required
+                      value={note}
+                      disabled={!!selectedCustomer}
+                      onChange={(e) => setNote(e.target.value)}
+                    />
+                  </Field>
+                </FieldGroup>
+              </div>
+
+              <div>
+                <FieldLegend className='font-medium py-2 px-3 bg-gray-100 rounded-2xl'>Service Details</FieldLegend>
+                <FieldGroup className='gap-4'>
+                  <Field>
+                    <FieldLabel>Design Service</FieldLabel>
+                    <Select value={taskUuid} onValueChange={handleTaskChange}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="Select a task" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {tasks
+                          .filter((task) => task.isActive)
+                          .map((task) => (
+                            <SelectItem key={task.uuid} value={task.uuid}>
+                              {task.name}
+                            </SelectItem>
+                          ))}
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                  <Field>
+                    <FieldLabel>Service Variant</FieldLabel>
+                    <Select value={variantUuid} onValueChange={setVariantUuid}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="Select a variant" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {variants
+                          .filter((variant) => variant.isActive)
+                          .map((variant) => (
+                            <SelectItem key={variant.uuid} value={variant.uuid}>
+                              {variant.label}
+                            </SelectItem>
+                          ))}
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                  <Field>
+                    <FieldLabel>Quantity</FieldLabel>
+                    <Input
+                      id='quantity'
+                      type='number'
+                      required
+                      value={quantity}
+                      min={1}
+                      onChange={(e) => setQuantity(Number(e.target.value))}
+                    />
+                  </Field>
+                  <Button onClick={handleAddToCart}>Add to Cart</Button>
+                </FieldGroup>
+              </div>
+            </div>
+            <Separator orientation='vertical' className='hidden md:block' />
+
+            <div className='flex-1'>
+              <Table className="border border-r-0">
+                <TableHeader>
+                  <TableRow className="border-b">
+                    <TableHead className="border-r border-border font-bold">#</TableHead>
+                    <TableHead className="border-r border-border font-bold">Service</TableHead>
+                    <TableHead className="border-r border-border font-bold">Service Variant</TableHead>
+                    <TableHead className="border-r border-border font-bold">Price</TableHead>
+                    <TableHead className="border-r border-border font-bold">Quantity</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {itemReqs.length === 0 ? (
+                    <TableRow className="border-b">
+                      <TableCell className="border-r border-border text-center text-gray-500" colSpan={8}>No data yet.</TableCell>
+                    </TableRow>
+                  ) :
+                    (
+                      itemReqs.map((itemReq, index) => (
+                        <TableRow className="border-b" key={itemReq.variantUuid}>
+                          <TableCell className="border-r border-border">{index + 1}</TableCell>
+                          <TableCell className="border-r border-border">{itemReq.taskName}</TableCell>
+                          <TableCell className="border-r border-border">{itemReq.variantLabel}</TableCell>
+                          <TableCell className="border-r border-border">{itemReq.price}</TableCell>
+                          <TableCell className="border-r border-border">{itemReq.quantity}</TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                </TableBody>
+              </Table>
+            </div>
+          </div>
+          <DialogFooter>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant='outline'>Discard Order</Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent className='p-4'>
+                <AlertDialogHeader>
+                  <AlertDialogHeader>Discard this order?</AlertDialogHeader>
+                  <AlertDialogDescription>
+                    This action cannot be undone. All entered details and items will be lost.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter className='-mx-4 -mb-4 p-4 bg-muted/50 border-t'>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleDiscard} variant='destructive'>Discard</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+
+            <Button className='bg-green-700 hover:bg-green-600' onClick={handlePlaceOrder}>Place Order</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
+
+export default Order

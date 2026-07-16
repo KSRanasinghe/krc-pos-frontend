@@ -3,6 +3,8 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Field, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
+import { Eye, EyeClosed } from 'lucide-react'
 import React, { useState } from 'react'
 import toast from 'react-hot-toast'
 import { useNavigate } from 'react-router'
@@ -12,6 +14,8 @@ function Login() {
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+
+  const [showPW, setShowPW] = useState(false);
 
   const handleSubmit = async (e: React.SubmitEvent) => {
     e.preventDefault();
@@ -57,12 +61,19 @@ function Login() {
               </Field>
               <Field>
                 <FieldLabel>Password</FieldLabel>
-                <Input
-                  id='password'
-                  type='password'
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)} />
+                <InputGroup>
+                  <InputGroupInput
+                    id='password'
+                    type={showPW ? 'text' : 'password'}
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)} />
+                  <InputGroupAddon align='inline-end'>
+                    <InputGroupButton size='icon-xs' className='ml-auto' onClick={() => setShowPW(!showPW)}>
+                      {showPW ? <Eye size={18} /> : <EyeClosed size={18} />}
+                    </InputGroupButton>
+                  </InputGroupAddon>
+                </InputGroup>
               </Field>
             </CardContent>
             <CardFooter className='bg-muted py-6'>
