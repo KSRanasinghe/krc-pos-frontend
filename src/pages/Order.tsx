@@ -134,7 +134,7 @@ function Order() {
   }
 
   //place new order
-  const handlePlaceOrder = async (e: React.SubmitEvent) => {
+  const handlePlaceOrder = async (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
 
     if (itemReqs.length === 0) {
