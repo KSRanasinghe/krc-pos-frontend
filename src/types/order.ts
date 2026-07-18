@@ -1,8 +1,14 @@
 import type { CustomerReq, CustomerRes } from "./customer";
 
-export type OrderStatus = 'PENDING' | 'COMPLETED' | 'CANCELLED';
+export const OrderStatus = {
+  PENDING: 'PENDING',
+  COMPLETED: 'COMPLETED',
+  CANCELLED: 'CANCELLED',
+} as const;
 
-export const ORDER_STATUSES: OrderStatus[] = ['PENDING', 'COMPLETED', 'CANCELLED'];
+export type OrderStatus = typeof OrderStatus[keyof typeof OrderStatus];
+
+export const ORDER_STATUSES: OrderStatus[] = Object.values(OrderStatus);
 
 export interface OrderItemReq {
   quantity: number;

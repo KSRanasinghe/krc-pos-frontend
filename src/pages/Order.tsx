@@ -1,5 +1,5 @@
 import { searchByPhone } from '@/api/customer';
-import { createOrder, getAllOrders } from '@/api/order';
+import { cancelOrder, createOrder, getAllOrders } from '@/api/order';
 import { findByDesignTaskUuid, getAllTasks } from '@/api/task';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
@@ -14,7 +14,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { ORDER_STATUSES, type CustomerRes, type DesignTask, type OrderItemReq, type OrderStatus, type OrderSummary, type TaskVariantRes, type TempOrderItem } from '@/types';
+import { ORDER_STATUSES, OrderStatus, type CustomerRes, type DesignTask, type OrderItemReq, type OrderSummary, type TaskVariantRes, type TempOrderItem } from '@/types';
 import { FormatDate } from '@/utils/FormatDate';
 import { EllipsisVertical, PlusIcon } from 'lucide-react';
 import React, { useCallback, useEffect, useState } from 'react'
@@ -45,6 +45,11 @@ function Order() {
   const [variantUuid, setVariantUuid] = useState<string>("");
   const [quantity, setQuantity] = useState<number>(1);
   const [itemReqs, setItemReqs] = useState<TempOrderItem[]>([]);
+
+  //dropdown states
+  const [cancelOrderUuid, setCancelOrderUuid] = useState<string | null>(null);
+  // const [viewOrderUuid, setViewOrderUuid] = useState<string | null>(null);
+  // const [addItemsOrderUuid, setAddItemsOrderUuid] = useState<string | null>(null);
 
   //set customers to popover
   useEffect(() => {
@@ -174,6 +179,17 @@ function Order() {
     }
   }
 
+  //cancel order
+  const handleCancelOrder = async (uuid: string) => {
+    try {
+      await cancelOrder(uuid);
+      toast.success('Order Cancelled.');
+      fetchOrderSummary();
+    } catch {
+      toast.error('Something went wrong.')
+    }
+  }
+
   return (
     <div className="grid grid-cols-1">
       <h1 className="font-rajdhani text-2xl mb-3 md:text-3xl font-bold">Orders</h1>
@@ -238,7 +254,9 @@ function Order() {
                       <TableCell className="border-r border-border">
                         {order.invoiceNo ? order.invoiceNo : <Badge variant='default'>Not Created</Badge>}
                       </TableCell>
-                      <TableCell className="border-r border-border">{order.status}</TableCell>
+                      <TableCell className="border-r border-border">
+                        {order.status === OrderStatus.CANCELLED ? <Badge variant='destructive'>{order.status}</Badge> : order.status}
+                      </TableCell>
                       <TableCell className="border-r border-border">{FormatDate(order.createdAt)}</TableCell>
                       <TableCell>{FormatDate(order.updatedAt)}</TableCell>
                       <TableCell className="border-r border-border text-center">
@@ -249,10 +267,16 @@ function Order() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align='end'>
-                            <DropdownMenuItem>View Order</DropdownMenuItem>
-                            <DropdownMenuItem>Add Items</DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem>Cancel Order</DropdownMenuItem>
+                            {order.status === OrderStatus.CANCELLED || order.status === OrderStatus.COMPLETED ? (
+                              <DropdownMenuItem>View Order</DropdownMenuItem>
+                            ) : (
+                              <>
+                                <DropdownMenuItem>View Order</DropdownMenuItem>
+                                <DropdownMenuItem>Add Items</DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem variant='destructive' onClick={() => setCancelOrderUuid(order.uuid)}>Cancel Order</DropdownMenuItem>
+                              </>
+                            )}
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </TableCell>
@@ -262,10 +286,10 @@ function Order() {
             </TableBody>
           </Table>
         </CardContent>
-      </Card>
+      </Card >
 
       {/* order add dialog */}
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+      <Dialog Dialog open={dialogOpen} onOpenChange={setDialogOpen} >
         <DialogContent className="sm:max-w-6xl max-h-[90vh] overflow-y-auto gap-4">
           <DialogHeader>
             <DialogTitle className="font-bold text-xl font-rajdhani">New order</DialogTitle>
@@ -449,8 +473,25 @@ function Order() {
             <Button className='bg-green-700 hover:bg-green-600' onClick={handlePlaceOrder}>Place Order</Button>
           </DialogFooter>
         </DialogContent>
-      </Dialog>
-    </div>
+      </Dialog >
+
+      {/* order cancel confimation dialog */}
+      <AlertDialog AlertDialog open={!!cancelOrderUuid
+      } onOpenChange={(open) => !open && setCancelOrderUuid(null)}>
+        <AlertDialogContent className='p-4'>
+          <AlertDialogHeader>
+            <AlertDialogHeader>Cancel this order?</AlertDialogHeader>
+            <AlertDialogDescription>
+              This action cannot be undone. The selected orde will be canceled permenantly.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className='-mx-4 -mb-4 p-4 bg-muted/50 border-t'>
+            <AlertDialogCancel>No</AlertDialogCancel>
+            <AlertDialogAction onClick={() => handleCancelOrder(cancelOrderUuid)} variant='destructive'>Yes</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog >
+    </div >
   )
 }
 
