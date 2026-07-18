@@ -289,7 +289,7 @@ function Order() {
       </Card >
 
       {/* order add dialog */}
-      <Dialog Dialog open={dialogOpen} onOpenChange={setDialogOpen} >
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen} >
         <DialogContent className="sm:max-w-6xl max-h-[90vh] overflow-y-auto gap-4">
           <DialogHeader>
             <DialogTitle className="font-bold text-xl font-rajdhani">New order</DialogTitle>
@@ -476,8 +476,7 @@ function Order() {
       </Dialog >
 
       {/* order cancel confimation dialog */}
-      <AlertDialog AlertDialog open={!!cancelOrderUuid
-      } onOpenChange={(open) => !open && setCancelOrderUuid(null)}>
+      <AlertDialog open={!!cancelOrderUuid} onOpenChange={(open) => !open && setCancelOrderUuid(null)}>
         <AlertDialogContent className='p-4'>
           <AlertDialogHeader>
             <AlertDialogHeader>Cancel this order?</AlertDialogHeader>
