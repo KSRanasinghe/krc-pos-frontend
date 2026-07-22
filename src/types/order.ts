@@ -30,6 +30,7 @@ export interface OrderReq {
 
 export interface OrderSummary {
   uuid: string;
+  orderNo: string;
   status: OrderStatus;
   customer: CustomerRes;
   invoiceNo: string;

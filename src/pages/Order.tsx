@@ -1,5 +1,5 @@
 import { searchByPhone } from '@/api/customer';
-import { cancelOrder, createOrder, getAllOrders } from '@/api/order';
+import { cancelOrder, createOrder, getAllOrders, getOrder } from '@/api/order';
 import { findByDesignTaskUuid, getAllTasks } from '@/api/task';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
@@ -14,7 +14,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { ORDER_STATUSES, OrderStatus, type CustomerRes, type DesignTask, type OrderItemReq, type OrderSummary, type TaskVariantRes, type TempOrderItem } from '@/types';
+import { ORDER_STATUSES, OrderStatus, type CustomerRes, type DesignTask, type OrderDetails, type OrderItemReq, type OrderSummary, type TaskVariantRes, type TempOrderItem } from '@/types';
 import { FormatDate } from '@/utils/FormatDate';
 import { EllipsisVertical, PlusIcon } from 'lucide-react';
 import React, { useCallback, useEffect, useState } from 'react'
@@ -48,8 +48,11 @@ function Order() {
 
   //dropdown states
   const [cancelOrderUuid, setCancelOrderUuid] = useState<string | null>(null);
-  // const [viewOrderUuid, setViewOrderUuid] = useState<string | null>(null);
+  const [viewOrderUuid, setViewOrderUuid] = useState<string | null>(null);
   // const [addItemsOrderUuid, setAddItemsOrderUuid] = useState<string | null>(null);
+
+  //detailed view of order
+  const [orderDetails, setOrderDetails] = useState<OrderDetails | null>(null);
 
   //set customers to popover
   useEffect(() => {
@@ -190,6 +193,15 @@ function Order() {
     }
   }
 
+  //get ordr detail view
+  useEffect(() => {
+    if (!viewOrderUuid) return;
+
+    getOrder(viewOrderUuid)
+      .then((res) => setOrderDetails(res.data))
+      .catch(() => toast.error("Failed to load order details."));
+  }, [viewOrderUuid]);
+
   return (
     <div className="grid grid-cols-1">
       <h1 className="font-rajdhani text-2xl mb-3 md:text-3xl font-bold">Orders</h1>
@@ -230,6 +242,7 @@ function Order() {
             <TableHeader>
               <TableRow className="border-b">
                 <TableHead className="border-r border-border font-bold">#</TableHead>
+                <TableHead className="border-r border-border font-bold">Order No.</TableHead>
                 <TableHead className="border-r border-border font-bold">Customer</TableHead>
                 <TableHead className="border-r border-border font-bold">Phone No.</TableHead>
                 <TableHead className="border-r border-border font-bold">Inv. No.</TableHead>
@@ -249,6 +262,7 @@ function Order() {
                   orders.map((order, index) => (
                     <TableRow className="border-b" key={order.uuid}>
                       <TableCell className="border-r border-border">{index + 1}</TableCell>
+                      <TableCell className="border-r border-border">{order.orderNo}</TableCell>
                       <TableCell className="border-r border-border">{`${order.customer.name} - ${order.customer.note}`}</TableCell>
                       <TableCell className="border-r border-border">{order.customer.phone}</TableCell>
                       <TableCell className="border-r border-border">
@@ -268,10 +282,10 @@ function Order() {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align='end'>
                             {order.status === OrderStatus.CANCELLED || order.status === OrderStatus.COMPLETED ? (
-                              <DropdownMenuItem>View Order</DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => setViewOrderUuid(order.uuid)}>View Order</DropdownMenuItem>
                             ) : (
                               <>
-                                <DropdownMenuItem>View Order</DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => setViewOrderUuid(order.uuid)}>View Order</DropdownMenuItem>
                                 <DropdownMenuItem>Add Items</DropdownMenuItem>
                                 <DropdownMenuSeparator />
                                 <DropdownMenuItem variant='destructive' onClick={() => setCancelOrderUuid(order.uuid)}>Cancel Order</DropdownMenuItem>
@@ -473,7 +487,7 @@ function Order() {
             <Button className='bg-green-700 hover:bg-green-600' onClick={handlePlaceOrder}>Place Order</Button>
           </DialogFooter>
         </DialogContent>
-      </Dialog >
+      </Dialog>
 
       {/* order cancel confimation dialog */}
       <AlertDialog open={!!cancelOrderUuid} onOpenChange={(open) => !open && setCancelOrderUuid(null)}>
@@ -489,7 +503,89 @@ function Order() {
             <AlertDialogAction onClick={() => handleCancelOrder(cancelOrderUuid)} variant='destructive'>Yes</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
-      </AlertDialog >
+      </AlertDialog>
+
+      {/* order details dialog */}
+      <Dialog open={!!viewOrderUuid} onOpenChange={(open) => !(open) && setViewOrderUuid(null)} >
+        <DialogContent className="sm:max-w-6xl max-h-[90vh] overflow-y-auto gap-4">
+          <DialogHeader>
+            <DialogTitle className="font-bold text-xl font-rajdhani">Order Details</DialogTitle>
+          </DialogHeader>
+          <div className='flex flex-col gap-6'>
+            <div className='w-full grid grid-cols-1 md:grid-cols-3 gap-5'>
+              <div>
+                <h3 className="font-bold text-lg font-rajdhani mb-3">Basic Info</h3>
+                <Table className='border border-r-0'>
+                  {orderDetails && (
+                    <TableBody>
+                      <TableRow className='flex'>
+                        <TableCell className='w-1/3 font-bold border-r'>Order No</TableCell>
+                        <TableCell className='flex-1 border-r'>{orderDetails.order.orderNo}</TableCell>
+                      </TableRow>
+                      <TableRow className='flex'>
+                        <TableCell className='w-1/3 font-bold border-r'>Created At</TableCell>
+                        <TableCell className='flex-1 border-r'>{FormatDate(orderDetails.order.createdAt)}</TableCell>
+                      </TableRow>
+                      <TableRow className='flex'>
+                        <TableCell className='w-1/3 font-bold border-r'>Status</TableCell>
+                        <TableCell className='flex-1 border-r'>{orderDetails.order.status}</TableCell>
+                      </TableRow>
+                    </TableBody>
+                  )}
+                </Table>
+              </div>
+              <div>
+                <h3 className="font-bold text-lg font-rajdhani mb-3">Customer Details</h3>
+                <Table className='border border-r-0'>
+                  {orderDetails && (
+                    <TableBody>
+                      <TableRow className='flex'>
+                        <TableCell className='w-1/3 font-bold border-r'>Name</TableCell>
+                        <TableCell className='flex-1 border-r'>{orderDetails.order.customer.name}</TableCell>
+                      </TableRow>
+                      <TableRow className='flex'>
+                        <TableCell className='w-1/3 font-bold border-r'>Phone No.</TableCell>
+                        <TableCell className='flex-1 border-r'>{orderDetails.order.customer.phone}</TableCell>
+                      </TableRow>
+                      <TableRow className='flex'>
+                        <TableCell className='w-1/3 font-bold border-r'>Note</TableCell>
+                        <TableCell className='flex-1 border-r'>{orderDetails.order.customer.note}</TableCell>
+                      </TableRow>
+                    </TableBody>
+                  )}
+                </Table>
+              </div>
+            </div>
+            <div className='w-full'>
+              <h3 className="font-bold text-lg font-rajdhani mb-3">Items Details</h3>
+              <Table className='border border-r-0'>
+                <TableHeader>
+                  <TableRow className="border-b">
+                    <TableHead className="border-r border-border font-bold">#</TableHead>
+                    <TableHead className="border-r border-border font-bold">Service</TableHead>
+                    <TableHead className="border-r border-border font-bold">Variant</TableHead>
+                    <TableHead className="border-r border-border font-bold">Unit Price</TableHead>
+                    <TableHead className="border-r border-border font-bold">Quantity</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {orderDetails && (
+                    orderDetails.orderItems.map((item, index) => (
+                      <TableRow className='border-b' key={item.uuid}>
+                        <TableCell className="border-r border-border">{index + 1}</TableCell>
+                        <TableCell className="border-r border-border">{item.taskName}</TableCell>
+                        <TableCell className="border-r border-border">{item.variantLabel}</TableCell>
+                        <TableCell className="border-r border-border">{item.unitPrice}</TableCell>
+                        <TableCell className="border-r border-border">{item.quantity}</TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div >
   )
 }
