@@ -3,8 +3,8 @@ import api from "./axios";
 
 const BASE_URL = '/api/orders';
 
-export const getAllOrders = (status?: OrderStatus, phone?: string) =>
-  api.get<OrderSummary[]>(BASE_URL, { params: { status, phone } })
+export const getAllOrders = (status?: OrderStatus, phone?: string, orderNo?: string) =>
+  api.get<OrderSummary[]>(BASE_URL, { params: { status, phone, orderNo } })
 
 export const createOrder = (data: OrderReq) =>
   api.post<OrderSummary>(BASE_URL, data);

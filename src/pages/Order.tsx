@@ -1,7 +1,8 @@
 import { searchByPhone } from '@/api/customer';
-import { cancelOrder, createOrder, getAllOrders, getOrder } from '@/api/order';
+import { createInvoice } from '@/api/invoice';
+import { addNewItems, cancelOrder, createOrder, getAllOrders, getOrder } from '@/api/order';
 import { findByDesignTaskUuid, getAllTasks } from '@/api/task';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardHeader } from '@/components/ui/card';
@@ -15,6 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Separator } from '@/components/ui/separator';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ORDER_STATUSES, OrderStatus, type CustomerRes, type DesignTask, type OrderDetails, type OrderItemReq, type OrderSummary, type TaskVariantRes, type TempOrderItem } from '@/types';
+import { downloadFile } from '@/utils/downloadFile';
 import { FormatDate } from '@/utils/FormatDate';
 import { EllipsisVertical, PlusIcon } from 'lucide-react';
 import React, { useCallback, useEffect, useState } from 'react'
@@ -32,6 +34,7 @@ function Order() {
   //table filter values & table related
   const [status, setStatus] = useState<string>("all");
   const [searchPhone, setSearchPhone] = useState<string>("");
+  const [orderNo, setOrderNo] = useState<string>("");
   const [orders, setOrders] = useState<OrderSummary[]>([]);
 
   //new order fields
@@ -49,10 +52,14 @@ function Order() {
   //dropdown states
   const [cancelOrderUuid, setCancelOrderUuid] = useState<string | null>(null);
   const [viewOrderUuid, setViewOrderUuid] = useState<string | null>(null);
-  // const [addItemsOrderUuid, setAddItemsOrderUuid] = useState<string | null>(null);
+  const [addItemsOrder, setAddItemsOrder] = useState<{ uuid: string, orderNo: string } | null>(null);
 
   //detailed view of order
   const [orderDetails, setOrderDetails] = useState<OrderDetails | null>(null);
+
+  //order completing states
+  const [completingOrder, setCompletingOrder] = useState<{ uuid: string, orderNo: string } | null>(null);
+  const [discount, setDiscount] = useState<number>(0);
 
   //set customers to popover
   useEffect(() => {
@@ -75,7 +82,7 @@ function Order() {
 
   //get all orders
   const fetchOrderSummary = useCallback(() => {
-    getAllOrders(status === "all" ? undefined : (status as OrderStatus), searchPhone || undefined)
+    getAllOrders(status === "all" ? undefined : (status as OrderStatus), searchPhone || undefined, orderNo || undefined)
       .then((res) => {
         const sorted = [...res.data].sort(
           (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
@@ -83,7 +90,7 @@ function Order() {
         setOrders(sorted);
       })
       .catch(() => toast.error("Failed to load orders"));
-  }, [status, searchPhone]);
+  }, [status, searchPhone, orderNo]);
 
   useEffect(() => {
     fetchOrderSummary();
@@ -109,6 +116,11 @@ function Order() {
       .then((res) => setVariants(res.data))
       .catch(() => toast.error("Failed to load service variants."));
   }, [taskUuid]);
+
+  const handleAddOrderDialog = () => {
+    setAddItemsOrder(null);
+    setDialogOpen(true);
+  }
 
   //handle add to cart
   const handleAddToCart = () => {
@@ -141,12 +153,12 @@ function Order() {
     setItemReqs([]);
   }
 
-  //place new order
+  //place new order/update order
   const handlePlaceOrder = async (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
 
     if (itemReqs.length === 0) {
-      toast.error('No items to place an order.');
+      toast.error('No items in cart.');
       return;
     }
 
@@ -155,25 +167,34 @@ function Order() {
       variantUuid: itemReq.variantUuid
     }));
 
-    const orderData = {
-      customer: {
-        name: name,
-        phone: phone,
-        note: note
-      },
-      orderItems: orderItemReqs
+    let reqPromise: Promise<unknown>;
+    let successMsg: string;
+
+    if (addItemsOrder) {
+      successMsg = 'New items added.';
+      reqPromise = addNewItems(addItemsOrder.uuid, orderItemReqs);
+    } else {
+      successMsg = 'New order placed succesfully.';
+      const orderData = {
+        customer: {
+          name: name,
+          phone: phone,
+          note: note
+        },
+        orderItems: orderItemReqs
+      }
+      reqPromise = createOrder(orderData);
     }
 
-    const createPromise = createOrder(orderData);
 
-    toast.promise(createPromise, {
+    toast.promise(reqPromise, {
       loading: 'Please Wait...',
-      success: 'New order placed succesfully.',
-      error: 'Failed to placed the order.'
+      success: successMsg,
+      error: 'Something went wrong.'
     });
 
     try {
-      await createPromise;
+      await reqPromise;
       handleDiscard();
       fetchOrderSummary();
       setDialogOpen(false);
@@ -202,6 +223,37 @@ function Order() {
       .catch(() => toast.error("Failed to load order details."));
   }, [viewOrderUuid]);
 
+  // add items to existing order
+  const handleAddItemsDialog = (uuid: string, orderNo: string) => {
+    setAddItemsOrder({ uuid, orderNo });
+    setViewOrderUuid(null);
+    setDialogOpen(true);
+  }
+
+  //complete ordr
+  const handleCompleteOrder = async () => {
+    if (!completingOrder) return;
+
+    const promise = createInvoice(completingOrder.uuid, discount);
+
+    toast.promise(promise, {
+      loading: "Generating invoice...",
+      success: "Order completed!",
+      error: "Failed to complete order",
+    });
+
+    try {
+      const response = await promise;
+      downloadFile(response, "invoice.pdf");
+
+      setCompletingOrder(null);
+      setDiscount(0);
+      fetchOrderSummary();
+    } catch (error) {
+      console.log(error);
+    }
+  }
+
   return (
     <div className="grid grid-cols-1">
       <h1 className="font-rajdhani text-2xl mb-3 md:text-3xl font-bold">Orders</h1>
@@ -229,9 +281,17 @@ function Order() {
               value={searchPhone}
               onChange={(e) => setSearchPhone(e.target.value)}
             />
+            <Input
+              className="w-1/2 md:w-1/8"
+              id='s_order'
+              placeholder='Order No.'
+              type='text'
+              value={orderNo}
+              onChange={(e) => setOrderNo(e.target.value)}
+            />
           </div>
           <CardAction>
-            <Button variant="outline" className="flex items-center rounded p-2 gap-2" onClick={() => setDialogOpen(true)}>
+            <Button variant="outline" className="flex items-center rounded p-2 gap-2" onClick={handleAddOrderDialog}>
               <PlusIcon size={18} />
               Add
             </Button>
@@ -269,7 +329,9 @@ function Order() {
                         {order.invoiceNo ? order.invoiceNo : <Badge variant='default'>Not Created</Badge>}
                       </TableCell>
                       <TableCell className="border-r border-border">
-                        {order.status === OrderStatus.CANCELLED ? <Badge variant='destructive'>{order.status}</Badge> : order.status}
+                        <Badge className='text-md font-semibold' variant={order.status === "COMPLETED" ? "success" : order.status === "PENDING" ? "warning" : "destructive"}>
+                          {order.status}
+                        </Badge>
                       </TableCell>
                       <TableCell className="border-r border-border">{FormatDate(order.createdAt)}</TableCell>
                       <TableCell>{FormatDate(order.updatedAt)}</TableCell>
@@ -280,13 +342,14 @@ function Order() {
                               <EllipsisVertical size={18} />
                             </Button>
                           </DropdownMenuTrigger>
-                          <DropdownMenuContent align='end'>
+                          <DropdownMenuContent align='end' className='w-fit'>
                             {order.status === OrderStatus.CANCELLED || order.status === OrderStatus.COMPLETED ? (
                               <DropdownMenuItem onClick={() => setViewOrderUuid(order.uuid)}>View Order</DropdownMenuItem>
                             ) : (
                               <>
                                 <DropdownMenuItem onClick={() => setViewOrderUuid(order.uuid)}>View Order</DropdownMenuItem>
-                                <DropdownMenuItem>Add Items</DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => handleAddItemsDialog(order.uuid, order.orderNo)}>Add Items</DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => setCompletingOrder({ uuid: order.uuid, orderNo: order.orderNo })}>Complete Order</DropdownMenuItem>
                                 <DropdownMenuSeparator />
                                 <DropdownMenuItem variant='destructive' onClick={() => setCancelOrderUuid(order.uuid)}>Cancel Order</DropdownMenuItem>
                               </>
@@ -302,82 +365,86 @@ function Order() {
         </CardContent>
       </Card >
 
-      {/* order add dialog */}
+      {/* order add/update dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen} >
         <DialogContent className="sm:max-w-6xl max-h-[90vh] overflow-y-auto gap-4">
           <DialogHeader>
-            <DialogTitle className="font-bold text-xl font-rajdhani">New order</DialogTitle>
+            <DialogTitle className="font-bold text-xl font-rajdhani">
+              {addItemsOrder ? `Add items to ${addItemsOrder.orderNo}` : `New Order`}
+            </DialogTitle>
           </DialogHeader>
           <div className="flex flex-col md:flex-row gap-6">
             <div className='flex flex-col md:w-1/4 gap-6'>
-              <div>
-                <FieldLegend className='font-medium py-2 px-3 bg-gray-100 rounded-2xl'>Customer Details</FieldLegend>
-                <FieldGroup className='gap-4'>
-                  <Field>
-                    <FieldLabel>Customer Phone No.</FieldLabel>
-                    <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
-                      <PopoverTrigger asChild>
-                        <Input
-                          id='phone'
-                          type='text'
-                          required
-                          value={phone}
-                          onChange={(e) => {
-                            setPhone(e.target.value);
-                            setSelectedCustomer(null);
-                            setName("");
-                            setNote("");
-                          }}
-                        />
-                      </PopoverTrigger>
-                      <PopoverContent className='p-0' onOpenAutoFocus={(e) => e.preventDefault()}>
-                        <Command>
-                          <CommandList>
-                            <CommandEmpty className='py-3'>Customer not found.</CommandEmpty>
-                            {customers.map((customer) => (
-                              <CommandItem
-                                key={customer.uuid}
-                                onSelect={() => {
-                                  // fill customer details
-                                  setSelectedCustomer(customer);
-                                  setPhone(customer.phone);
-                                  setName(customer.name);
-                                  setNote(customer.note);
-                                  setPopoverOpen(false);
-                                }}
-                              >
-                                {customer.name} - {customer.phone}
-                              </CommandItem>
-                            ))}
-                          </CommandList>
-                        </Command>
-                      </PopoverContent>
-                    </Popover>
-                  </Field>
-                  <Field>
-                    <FieldLabel>Customer Name</FieldLabel>
-                    <Input
-                      id='name'
-                      type='text'
-                      required
-                      value={name}
-                      disabled={!!selectedCustomer}
-                      onChange={(e) => setName(e.target.value)}
-                    />
-                  </Field>
-                  <Field>
-                    <FieldLabel>Note</FieldLabel>
-                    <Input
-                      id='note'
-                      type='text'
-                      required
-                      value={note}
-                      disabled={!!selectedCustomer}
-                      onChange={(e) => setNote(e.target.value)}
-                    />
-                  </Field>
-                </FieldGroup>
-              </div>
+              {!addItemsOrder && (
+                <div>
+                  <FieldLegend className='font-medium py-2 px-3 bg-gray-100 rounded-2xl'>Customer Details</FieldLegend>
+                  <FieldGroup className='gap-4'>
+                    <Field>
+                      <FieldLabel>Customer Phone No.</FieldLabel>
+                      <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
+                        <PopoverTrigger asChild>
+                          <Input
+                            id='phone'
+                            type='text'
+                            required
+                            value={phone}
+                            onChange={(e) => {
+                              setPhone(e.target.value);
+                              setSelectedCustomer(null);
+                              setName("");
+                              setNote("");
+                            }}
+                          />
+                        </PopoverTrigger>
+                        <PopoverContent className='p-0' onOpenAutoFocus={(e) => e.preventDefault()}>
+                          <Command>
+                            <CommandList>
+                              <CommandEmpty className='py-3'>Customer not found.</CommandEmpty>
+                              {customers.map((customer) => (
+                                <CommandItem
+                                  key={customer.uuid}
+                                  onSelect={() => {
+                                    // fill customer details
+                                    setSelectedCustomer(customer);
+                                    setPhone(customer.phone);
+                                    setName(customer.name);
+                                    setNote(customer.note);
+                                    setPopoverOpen(false);
+                                  }}
+                                >
+                                  {customer.name} - {customer.phone}
+                                </CommandItem>
+                              ))}
+                            </CommandList>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
+                    </Field>
+                    <Field>
+                      <FieldLabel>Customer Name</FieldLabel>
+                      <Input
+                        id='name'
+                        type='text'
+                        required
+                        value={name}
+                        disabled={!!selectedCustomer}
+                        onChange={(e) => setName(e.target.value)}
+                      />
+                    </Field>
+                    <Field>
+                      <FieldLabel>Note</FieldLabel>
+                      <Input
+                        id='note'
+                        type='text'
+                        required
+                        value={note}
+                        disabled={!!selectedCustomer}
+                        onChange={(e) => setNote(e.target.value)}
+                      />
+                    </Field>
+                  </FieldGroup>
+                </div>
+              )}
 
               <div>
                 <FieldLegend className='font-medium py-2 px-3 bg-gray-100 rounded-2xl'>Service Details</FieldLegend>
@@ -465,10 +532,10 @@ function Order() {
               </Table>
             </div>
           </div>
-          <DialogFooter>
+          <DialogFooter className='p-6 -mx-6 -mb-6 border-t bg-muted/30'>
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button variant='outline'>Discard Order</Button>
+                <Button variant='outline'>Discard</Button>
               </AlertDialogTrigger>
               <AlertDialogContent className='p-4'>
                 <AlertDialogHeader>
@@ -484,7 +551,9 @@ function Order() {
               </AlertDialogContent>
             </AlertDialog>
 
-            <Button className='bg-green-700 hover:bg-green-600' onClick={handlePlaceOrder}>Place Order</Button>
+            <Button className='bg-green-700 hover:bg-green-600' onClick={handlePlaceOrder}>
+              {addItemsOrder ? 'Update Order' : 'Place Order'}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -493,7 +562,9 @@ function Order() {
       <AlertDialog open={!!cancelOrderUuid} onOpenChange={(open) => !open && setCancelOrderUuid(null)}>
         <AlertDialogContent className='p-4'>
           <AlertDialogHeader>
-            <AlertDialogHeader>Cancel this order?</AlertDialogHeader>
+            <AlertDialogHeader>
+              <AlertDialogTitle className='font-rajdhani font-bold text-xl'>Cancel this order?</AlertDialogTitle>
+            </AlertDialogHeader>
             <AlertDialogDescription>
               This action cannot be undone. The selected orde will be canceled permenantly.
             </AlertDialogDescription>
@@ -584,8 +655,39 @@ function Order() {
               </Table>
             </div>
           </div>
+          {(orderDetails && orderDetails.order.status === OrderStatus.PENDING) && (
+            <DialogFooter className='p-6 -mx-6 -mb-6 border-t bg-muted/30'>
+              <Button variant='outline' onClick={() => handleAddItemsDialog(orderDetails.order.uuid, orderDetails.order.orderNo)}>Add Items</Button>
+              <Button className='bg-green-700 hover:bg-green-600'
+                onClick={() => setCompletingOrder({ uuid: orderDetails.order.uuid, orderNo: orderDetails.order.orderNo })}>Complete Order</Button>
+            </DialogFooter>
+          )}
         </DialogContent>
       </Dialog>
+
+      {/* order completing confirm dialog */}
+      <AlertDialog open={!!completingOrder} onOpenChange={(open) => !open && setCompletingOrder(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className='font-rajdhani font-bold text-xl'>Complete Order {completingOrder?.orderNo}</AlertDialogTitle>
+            <AlertDialogDescription>
+              Enter discount amount if applicable, then generate invoice.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+
+          <Input
+            type="number"
+            placeholder="Discount amount"
+            value={discount}
+            onChange={(e) => setDiscount(Number(e.target.value))}
+          />
+
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleCompleteOrder}>Complete & Download Invoice</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div >
   )
 }
