@@ -1,6 +1,6 @@
 import { searchByPhone } from '@/api/customer';
 import { createInvoice } from '@/api/invoice';
-import { addNewItems, cancelOrder, createOrder, getAllOrders, getOrder } from '@/api/order';
+import { addNewItems, cancelOrder, createOrder, deleteOrderItem, getAllOrders, getOrder } from '@/api/order';
 import { findByDesignTaskUuid, getAllTasks } from '@/api/task';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
@@ -18,7 +18,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { ORDER_STATUSES, OrderStatus, type CustomerRes, type DesignTask, type OrderDetails, type OrderItemReq, type OrderSummary, type TaskVariantRes, type TempOrderItem } from '@/types';
 import { downloadFile } from '@/utils/downloadFile';
 import { FormatDate } from '@/utils/FormatDate';
-import { EllipsisVertical, PlusIcon } from 'lucide-react';
+import { EllipsisVertical, PlusIcon, Trash2 } from 'lucide-react';
 import React, { useCallback, useEffect, useState } from 'react'
 import toast from 'react-hot-toast';
 
@@ -50,7 +50,6 @@ function Order() {
   const [itemReqs, setItemReqs] = useState<TempOrderItem[]>([]);
 
   //dropdown states
-  const [cancelOrderUuid, setCancelOrderUuid] = useState<string | null>(null);
   const [viewOrderUuid, setViewOrderUuid] = useState<string | null>(null);
   const [addItemsOrder, setAddItemsOrder] = useState<{ uuid: string, orderNo: string } | null>(null);
 
@@ -60,6 +59,13 @@ function Order() {
   //order completing states
   const [completingOrder, setCompletingOrder] = useState<{ uuid: string, orderNo: string } | null>(null);
   const [discount, setDiscount] = useState<number>(0);
+
+  //use same alert for different purpose
+  const [confirmAction, setConfirmAction] = useState<{
+    title: string;
+    description: string;
+    onConfirm: () => void;
+  } | null>(null);
 
   //set customers to popover
   useEffect(() => {
@@ -204,6 +210,14 @@ function Order() {
   }
 
   //cancel order
+  const handleCancelOrderClick = (order: OrderSummary) => {
+    setConfirmAction({
+      title: "Cancel this order?",
+      description: "This action cannot be undone. The selected orde will be canceled permenantly.",
+      onConfirm: () => handleCancelOrder(order.uuid)
+    });
+  }
+
   const handleCancelOrder = async (uuid: string) => {
     try {
       await cancelOrder(uuid);
@@ -215,13 +229,17 @@ function Order() {
   }
 
   //get ordr detail view
-  useEffect(() => {
+  const fetchOrderDetails = useCallback(() => {
     if (!viewOrderUuid) return;
 
     getOrder(viewOrderUuid)
       .then((res) => setOrderDetails(res.data))
       .catch(() => toast.error("Failed to load order details."));
   }, [viewOrderUuid]);
+
+  useEffect(() => {
+    fetchOrderDetails();
+  }, [fetchOrderDetails]);
 
   // add items to existing order
   const handleAddItemsDialog = (uuid: string, orderNo: string) => {
@@ -251,6 +269,25 @@ function Order() {
       fetchOrderSummary();
     } catch (error) {
       console.log(error);
+    }
+  }
+
+  //remove item
+  const handleItemRemoveClick = (itemUUID: string) => {
+    setConfirmAction({
+      title: "Remove this item?",
+      description: "This action cannot be undone. The selected item will be removed permenantly.",
+      onConfirm: () => handleItemRemove(itemUUID)
+    });
+  }
+
+  const handleItemRemove = async (itemUUID: string) => {
+    try {
+      await deleteOrderItem(itemUUID);
+      toast.success('Item Removed.');
+      fetchOrderDetails();
+    } catch {
+      toast.error('Something went wrong.');
     }
   }
 
@@ -351,7 +388,7 @@ function Order() {
                                 <DropdownMenuItem onClick={() => handleAddItemsDialog(order.uuid, order.orderNo)}>Add Items</DropdownMenuItem>
                                 <DropdownMenuItem onClick={() => setCompletingOrder({ uuid: order.uuid, orderNo: order.orderNo })}>Complete Order</DropdownMenuItem>
                                 <DropdownMenuSeparator />
-                                <DropdownMenuItem variant='destructive' onClick={() => setCancelOrderUuid(order.uuid)}>Cancel Order</DropdownMenuItem>
+                                <DropdownMenuItem variant='destructive' onClick={() => handleCancelOrderClick(order)}>Cancel Order</DropdownMenuItem>
                               </>
                             )}
                           </DropdownMenuContent>
@@ -558,20 +595,22 @@ function Order() {
         </DialogContent>
       </Dialog>
 
-      {/* order cancel confimation dialog */}
-      <AlertDialog open={!!cancelOrderUuid} onOpenChange={(open) => !open && setCancelOrderUuid(null)}>
+      {/* order cancel/item remove confimation dialog */}
+      <AlertDialog open={!!confirmAction} onOpenChange={(open) => !open && setConfirmAction(null)}>
         <AlertDialogContent className='p-4'>
           <AlertDialogHeader>
             <AlertDialogHeader>
-              <AlertDialogTitle className='font-rajdhani font-bold text-xl'>Cancel this order?</AlertDialogTitle>
+              <AlertDialogTitle className='font-rajdhani font-bold text-xl'>{confirmAction?.title}</AlertDialogTitle>
             </AlertDialogHeader>
-            <AlertDialogDescription>
-              This action cannot be undone. The selected orde will be canceled permenantly.
-            </AlertDialogDescription>
+            <AlertDialogDescription>{confirmAction?.description}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className='-mx-4 -mb-4 p-4 bg-muted/50 border-t'>
-            <AlertDialogCancel>No</AlertDialogCancel>
-            <AlertDialogAction onClick={() => handleCancelOrder(cancelOrderUuid)} variant='destructive'>Yes</AlertDialogAction>
+            <AlertDialogCancel onClick={(e) => e.stopPropagation()}>No</AlertDialogCancel>
+            <AlertDialogAction onClick={(e) => {
+              e.stopPropagation();
+              confirmAction?.onConfirm();
+              setConfirmAction(null);
+            }} variant='destructive'>Yes</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -636,7 +675,8 @@ function Order() {
                     <TableHead className="border-r border-border font-bold">Service</TableHead>
                     <TableHead className="border-r border-border font-bold">Variant</TableHead>
                     <TableHead className="border-r border-border font-bold">Unit Price</TableHead>
-                    <TableHead className="border-r border-border font-bold">Quantity</TableHead>
+                    <TableHead className="font-bold">Quantity</TableHead>
+                    <TableHead className="border-r border-border"></TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -647,7 +687,12 @@ function Order() {
                         <TableCell className="border-r border-border">{item.taskName}</TableCell>
                         <TableCell className="border-r border-border">{item.variantLabel}</TableCell>
                         <TableCell className="border-r border-border">{item.unitPrice}</TableCell>
-                        <TableCell className="border-r border-border">{item.quantity}</TableCell>
+                        <TableCell>{item.quantity}</TableCell>
+                        <TableCell className="border-r border-border text-right pr-8">
+                          <Button variant='destructive' onClick={() => handleItemRemoveClick(item.uuid)}>
+                            <Trash2 size={18} />
+                          </Button>
+                        </TableCell>
                       </TableRow>
                     ))
                   )}
