@@ -212,6 +212,11 @@ function Order() {
       return;
     }
 
+    if (!addItemsOrder && (!phone || !name || !note)) {
+      toast.error("Customer details are missing.");
+      return;
+    }
+
     const orderItemReqs: OrderItemReq[] = itemReqs.map((itemReq) => ({
       quantity: itemReq.quantity,
       variantUuid: itemReq.variantUuid
