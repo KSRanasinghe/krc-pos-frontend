@@ -18,7 +18,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { ORDER_STATUSES, OrderStatus, type CustomerRes, type DesignTask, type OrderDetails, type OrderItemReq, type OrderSummary, type TaskVariantRes, type TempOrderItem } from '@/types';
 import { downloadFile } from '@/utils/downloadFile';
 import { FormatDate } from '@/utils/FormatDate';
-import { EllipsisVertical, PlusIcon, Trash2 } from 'lucide-react';
+import { EllipsisVertical, Minus, Plus, PlusIcon, Trash2 } from 'lucide-react';
 import React, { useCallback, useEffect, useState } from 'react'
 import toast from 'react-hot-toast';
 
@@ -113,6 +113,7 @@ function Order() {
   const handleTaskChange = (value: string) => {
     setTaskUuid(value);
     setVariantUuid("");
+    setVariants([]);
   }
 
   useEffect(() => {
@@ -135,15 +136,27 @@ function Order() {
 
     if (!selectedTask || !selectedVariant) return;
 
-    const newItem: TempOrderItem = {
-      taskName: selectedTask.name,
-      variantUuid: selectedVariant.uuid,
-      variantLabel: selectedVariant.label,
-      price: selectedVariant.price,
-      quantity: quantity
-    }
+    const existingIndex = itemReqs.findIndex(item => item.variantUuid === selectedVariant.uuid);
 
-    setItemReqs([...itemReqs, newItem]);
+    if (existingIndex !== -1) {
+      // update quantity of existing item
+      const updated = [...itemReqs];
+      updated[existingIndex] = {
+        ...updated[existingIndex],
+        quantity: updated[existingIndex].quantity + quantity
+      };
+      setItemReqs(updated);
+    } else {
+      // add new item
+      const newItem: TempOrderItem = {
+        taskName: selectedTask.name,
+        variantUuid: selectedVariant.uuid,
+        variantLabel: selectedVariant.label,
+        price: selectedVariant.price,
+        quantity: quantity
+      };
+      setItemReqs([...itemReqs, newItem]);
+    }
     setTaskUuid("");
     setVariantUuid("");
     setQuantity(1);
@@ -155,9 +168,40 @@ function Order() {
     setNote("");
     setTaskUuid("");
     setVariantUuid("");
+    setVariants([]);
     setQuantity(1);
     setItemReqs([]);
   }
+
+  //handle cart item increase
+  const handleIncreaseQty = (vuuid: string) => {
+    setItemReqs(itemReqs.map(item =>
+      item.variantUuid === vuuid ?
+        { ...item, quantity: item.quantity + 1 } : item
+    ));
+  }
+
+  //handle cart item decrease
+  const handleDecreaseQty = (variantUuid: string) => {
+    const item = itemReqs.find(i => i.variantUuid === variantUuid);
+
+    if (item?.quantity === 1) {
+      setConfirmAction({
+        title: "Remove this item?",
+        description: "This item will be removed from the cart.",
+        onConfirm: () => {
+          setItemReqs(itemReqs.filter(i => i.variantUuid !== variantUuid));
+        },
+      });
+      return;
+    }
+
+    setItemReqs(itemReqs.map(item =>
+      item.variantUuid === variantUuid
+        ? { ...item, quantity: item.quantity - 1 }
+        : item
+    ));
+  };
 
   //place new order/update order
   const handlePlaceOrder = async (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -545,7 +589,7 @@ function Order() {
                     <TableHead className="border-r border-border font-bold">Service</TableHead>
                     <TableHead className="border-r border-border font-bold">Service Variant</TableHead>
                     <TableHead className="border-r border-border font-bold">Price</TableHead>
-                    <TableHead className="border-r border-border font-bold">Quantity</TableHead>
+                    <TableHead className="border-r border-border font-bold text-center">Quantity</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -561,7 +605,19 @@ function Order() {
                           <TableCell className="border-r border-border">{itemReq.taskName}</TableCell>
                           <TableCell className="border-r border-border">{itemReq.variantLabel}</TableCell>
                           <TableCell className="border-r border-border">{itemReq.price}</TableCell>
-                          <TableCell className="border-r border-border">{itemReq.quantity}</TableCell>
+                          <TableCell className="border-r border-border">
+                            <div className='flex justify-center items-center gap-3.5'>
+                              <Button variant='outline' onClick={() => handleDecreaseQty(itemReq.variantUuid)}>
+                                <Minus size={18} />
+                              </Button>
+                              <span>
+                                {itemReq.quantity}
+                              </span>
+                              <Button variant='outline' onClick={() => handleIncreaseQty(itemReq.variantUuid)}>
+                                <Plus size={18} />
+                              </Button>
+                            </div>
+                          </TableCell>
                         </TableRow>
                       ))
                     )}
@@ -689,9 +745,13 @@ function Order() {
                         <TableCell className="border-r border-border">{item.unitPrice}</TableCell>
                         <TableCell>{item.quantity}</TableCell>
                         <TableCell className="border-r border-border text-right pr-8">
-                          <Button variant='destructive' onClick={() => handleItemRemoveClick(item.uuid)}>
-                            <Trash2 size={18} />
-                          </Button>
+                          {
+                            orderDetails.orderItems.length > 1 && (
+                              <Button variant='destructive' onClick={() => handleItemRemoveClick(item.uuid)}>
+                                <Trash2 size={18} />
+                              </Button>
+                            )
+                          }
                         </TableCell>
                       </TableRow>
                     ))
