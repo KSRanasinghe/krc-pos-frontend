@@ -56,7 +56,7 @@ function Invoice() {
 
   return (
     <div className="grid grid-cols-1">
-      <h1 className="font-rajdhani text-2xl mb-3 md:text-3xl font-bold">Invoices</h1>
+      <h1 className="font-outfit text-2xl mb-3 md:text-3xl font-bold">Invoices</h1>
       <Card className="w-full maxw-sm">
         <CardHeader>
           <div className="inline-flex gap-2 flex-wrap">

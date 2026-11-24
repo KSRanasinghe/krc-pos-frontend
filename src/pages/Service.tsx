@@ -139,11 +139,11 @@ function Service() {
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
       <div>
-        <h1 className="font-rajdhani text-2xl mb-3 md:text-3xl font-bold">Service</h1>
+        <h1 className="font-outfit text-2xl mb-3 md:text-3xl font-bold">Service</h1>
         <Card className="w-full maxw-sm">
           <CardHeader>
             <CardAction>
-              <Button variant="outline" className="flex items-center rounded p-2 gap-2" onClick={() => setTDOpen(true)}>
+              <Button variant="outline" className="flex items-center gap-2" onClick={() => setTDOpen(true)}>
                 <PlusIcon size={18} />
                 Add
               </Button>
@@ -170,7 +170,6 @@ function Service() {
                         <TableCell className="border-r border-border flex items-center gap-4">
                           {service.isActive ? "Active" : "Inactive"}
                           <Switch
-                            className="data-[state=checked]:bg-blue-500"
                             checked={service.isActive}
                             onCheckedChange={() => handleTaskToggle(service.uuid)}
                           />
@@ -207,7 +206,7 @@ function Service() {
         </Dialog>
       </div>
       <div>
-        <h2 className="font-rajdhani text-2xl mb-3 md:text-3xl font-bold">Service Variants</h2>
+        <h2 className="font-outfit text-2xl mb-3 md:text-3xl font-bold">Service Variants</h2>
         <Card className="w-full maxw-sm">
           <CardHeader>
             <Select value={filteredTaskId} onValueChange={setFilteredTaskId}>
@@ -225,7 +224,7 @@ function Service() {
               </SelectContent>
             </Select>
             <CardAction>
-              <Button variant="outline" className="flex items-center rounded p-2 gap-2" onClick={() => openVAddDialog()}>
+              <Button variant="outline" className="flex items-center gap-2" onClick={() => openVAddDialog()}>
                 <PlusIcon size={18} />
                 Add
               </Button>
@@ -256,7 +255,6 @@ function Service() {
                           <div className="flex items-center gap-2">
                             {variant.isActive ? "Active" : "Inactive"}
                             <Switch
-                              className="data-[state=checked]:bg-blue-500"
                               checked={variant.isActive}
                               onCheckedChange={() => handleVariantToggle(variant.uuid)}
                             />

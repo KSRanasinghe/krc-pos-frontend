@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1200" width="1200" height="1200">
+  <defs>
+    <filter id="blur1"><feGaussianBlur stdDeviation="90" /></filter>
+    <filter id="blur2"><feGaussianBlur stdDeviation="120" /></filter>
+    <!-- tiny repeating dots, just for a bit of texture -->
+    <pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.6" fill="#0f766e" opacity="0.12" />
+    </pattern>
+  </defs>
+
+  <!-- light mint base so the page isn't pure white -->
+  <rect width="1200" height="1200" fill="#ecfdf5" />
+
+  <!-- dot texture over everything -->
+  <rect width="1200" height="1200" fill="url(#dots)" />
+
+  <!-- soft color blobs, mixing a few different shades of green/teal for variety -->
+  <circle cx="150" cy="150" r="320" fill="#34d399" opacity="0.45" filter="url(#blur1)" />
+  <circle cx="1050" cy="220" r="260" fill="#a3e635" opacity="0.3" filter="url(#blur1)" />
+  <circle cx="1000" cy="1000" r="380" fill="#0d9488" opacity="0.45" filter="url(#blur2)" />
+  <circle cx="200" cy="1000" r="300" fill="#2dd4bf" opacity="0.35" filter="url(#blur1)" />
+  <circle cx="600" cy="600" r="260" fill="#10b981" opacity="0.25" filter="url(#blur2)" />
+</svg>

@@ -15,6 +15,23 @@ api.interceptors.request.use((config) => {
     return config;
 });
 
+// if 2+ requests fail at the same time, we only want ONE refresh call to actually
+// happen - this variable holds that one call so everyone else can just wait on it
+// instead of each firing their own (that was causing the random logouts)
+let refreshPromise: Promise<string> | null = null;
+
+const refreshAccessToken = async () => {
+    const refreshToken = localStorage.getItem('refreshToken');
+    const response = await axios.post('http://localhost:8080/api/auth/refresh', null, {
+        params: { refreshToken }
+    });
+
+    localStorage.setItem('accessToken', response.data.accessToken);
+    localStorage.setItem('refreshToken', response.data.refreshToken);
+
+    return response.data.accessToken;
+};
+
 api.interceptors.response.use(
     (response) => response,
     async (error) => {
@@ -24,14 +41,15 @@ api.interceptors.response.use(
             originalRequest._retry = true;
 
             try {
-                const refreshToken = localStorage.getItem('refreshToken');
-                const response = await axios.post('http://localhost:8080/api/auth/refresh', null, {
-                    params: { refreshToken }
-                });
+                // only start a new refresh if one isn't already running -
+                // otherwise just wait for that same one to finish
+                if (!refreshPromise) {
+                    refreshPromise = refreshAccessToken().finally(() => {
+                        refreshPromise = null;
+                    });
+                }
 
-                const newAccessToken = response.data.accessToken;
-                localStorage.setItem('accessToken', newAccessToken);
-                localStorage.setItem('refreshToken', response.data.refreshToken);
+                const newAccessToken = await refreshPromise;
 
                 originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
                 return api(originalRequest);

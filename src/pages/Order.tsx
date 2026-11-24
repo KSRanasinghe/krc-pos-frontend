@@ -342,7 +342,7 @@ function Order() {
 
   return (
     <div className="grid grid-cols-1">
-      <h1 className="font-rajdhani text-2xl mb-3 md:text-3xl font-bold">Orders</h1>
+      <h1 className="font-outfit text-2xl mb-3 md:text-3xl font-bold">Orders</h1>
       <Card className="w-full maxw-sm">
         <CardHeader>
           <div className="inline-flex gap-2 flex-wrap">
@@ -377,7 +377,7 @@ function Order() {
             />
           </div>
           <CardAction>
-            <Button variant="outline" className="flex items-center rounded p-2 gap-2" onClick={handleAddOrderDialog}>
+            <Button variant="outline" className="flex items-center gap-2" onClick={handleAddOrderDialog}>
               <PlusIcon size={18} />
               Add
             </Button>
@@ -455,7 +455,7 @@ function Order() {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen} >
         <DialogContent className="sm:max-w-6xl max-h-[90vh] overflow-y-auto gap-4">
           <DialogHeader>
-            <DialogTitle className="font-bold text-xl font-rajdhani">
+            <DialogTitle className="font-bold text-xl">
               {addItemsOrder ? `Add items to ${addItemsOrder.orderNo}` : `New Order`}
             </DialogTitle>
           </DialogHeader>
@@ -649,7 +649,8 @@ function Order() {
               </AlertDialogContent>
             </AlertDialog>
 
-            <Button className='bg-green-700 hover:bg-green-600' onClick={handlePlaceOrder}>
+            {/* no color override needed - the button's default color already matches our theme */}
+            <Button onClick={handlePlaceOrder}>
               {addItemsOrder ? 'Update Order' : 'Place Order'}
             </Button>
           </DialogFooter>
@@ -661,7 +662,7 @@ function Order() {
         <AlertDialogContent className='p-4'>
           <AlertDialogHeader>
             <AlertDialogHeader>
-              <AlertDialogTitle className='font-rajdhani font-bold text-xl'>{confirmAction?.title}</AlertDialogTitle>
+              <AlertDialogTitle className='font-bold text-xl'>{confirmAction?.title}</AlertDialogTitle>
             </AlertDialogHeader>
             <AlertDialogDescription>{confirmAction?.description}</AlertDialogDescription>
           </AlertDialogHeader>
@@ -680,12 +681,12 @@ function Order() {
       <Dialog open={!!viewOrderUuid} onOpenChange={(open) => !(open) && setViewOrderUuid(null)} >
         <DialogContent className="sm:max-w-6xl max-h-[90vh] overflow-y-auto gap-4">
           <DialogHeader>
-            <DialogTitle className="font-bold text-xl font-rajdhani">Order Details</DialogTitle>
+            <DialogTitle className="font-bold text-xl">Order Details</DialogTitle>
           </DialogHeader>
           <div className='flex flex-col gap-6'>
             <div className='w-full grid grid-cols-1 md:grid-cols-3 gap-5'>
               <div>
-                <h3 className="font-bold text-lg font-rajdhani mb-3">Basic Info</h3>
+                <h3 className="font-bold text-lg font-outfit mb-3">Basic Info</h3>
                 <Table className='border border-r-0'>
                   {orderDetails && (
                     <TableBody>
@@ -706,7 +707,7 @@ function Order() {
                 </Table>
               </div>
               <div>
-                <h3 className="font-bold text-lg font-rajdhani mb-3">Customer Details</h3>
+                <h3 className="font-bold text-lg font-outfit mb-3">Customer Details</h3>
                 <Table className='border border-r-0'>
                   {orderDetails && (
                     <TableBody>
@@ -728,7 +729,7 @@ function Order() {
               </div>
             </div>
             <div className='w-full'>
-              <h3 className="font-bold text-lg font-rajdhani mb-3">Items Details</h3>
+              <h3 className="font-bold text-lg font-outfit mb-3">Items Details</h3>
               <Table className='border border-r-0'>
                 <TableHeader>
                   <TableRow className="border-b">
@@ -768,8 +769,7 @@ function Order() {
           {(orderDetails && orderDetails.order.status === OrderStatus.PENDING) && (
             <DialogFooter className='p-6 -mx-6 -mb-6 border-t bg-muted/30'>
               <Button variant='outline' onClick={() => handleAddItemsDialog(orderDetails.order.uuid, orderDetails.order.orderNo)}>Add Items</Button>
-              <Button className='bg-green-700 hover:bg-green-600'
-                onClick={() => setCompletingOrder({ uuid: orderDetails.order.uuid, orderNo: orderDetails.order.orderNo })}>Complete Order</Button>
+              <Button onClick={() => setCompletingOrder({ uuid: orderDetails.order.uuid, orderNo: orderDetails.order.orderNo })}>Complete Order</Button>
             </DialogFooter>
           )}
         </DialogContent>
@@ -779,7 +779,7 @@ function Order() {
       <AlertDialog open={!!completingOrder} onOpenChange={(open) => !open && setCompletingOrder(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle className='font-rajdhani font-bold text-xl'>Complete Order {completingOrder?.orderNo}</AlertDialogTitle>
+            <AlertDialogTitle className='font-bold text-xl'>Complete Order {completingOrder?.orderNo}</AlertDialogTitle>
             <AlertDialogDescription>
               Enter discount amount if applicable, then generate invoice.
             </AlertDialogDescription>
