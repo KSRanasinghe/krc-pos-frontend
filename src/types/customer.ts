@@ -11,3 +11,8 @@ export interface CustomerRes {
   note: string;
   walletBalance:number;
 }
+
+//how much a customer still owes across all their unpaid/partial invoices
+export interface CustomerDueRes {
+  totalDue: number;
+}
