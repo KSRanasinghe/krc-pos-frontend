@@ -6,6 +6,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardHeader } from '@/components/ui/card';
+import ClearableInput from '@/components/common/ClearableInput';
 import { Command, CommandEmpty, CommandItem, CommandList } from '@/components/ui/command';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -359,21 +360,23 @@ function Order() {
                 ))}
               </SelectContent>
             </Select>
-            <Input
-              className="w-1/2 md:w-1/8"
+            <ClearableInput
+              containerClassName="w-1/2 md:w-1/8"
               id='s_phone'
               placeholder='Customer Phone No.'
               type='text'
               value={searchPhone}
               onChange={(e) => setSearchPhone(e.target.value)}
+              onClear={() => setSearchPhone("")}
             />
-            <Input
-              className="w-1/2 md:w-1/8"
+            <ClearableInput
+              containerClassName="w-1/2 md:w-1/8"
               id='s_order'
               placeholder='Order No.'
               type='text'
               value={orderNo}
               onChange={(e) => setOrderNo(e.target.value)}
+              onClear={() => setOrderNo("")}
             />
           </div>
           <CardAction>
@@ -463,7 +466,7 @@ function Order() {
             <div className='flex flex-col md:w-1/4 gap-6'>
               {!addItemsOrder && (
                 <div>
-                  <FieldLegend className='font-medium py-2 px-3 bg-gray-100 rounded-2xl'>Customer Details</FieldLegend>
+                  <FieldLegend className='font-medium py-2 px-3 bg-muted rounded-2xl'>Customer Details</FieldLegend>
                   <FieldGroup className='gap-4'>
                     <Field>
                       <FieldLabel>Customer Phone No.</FieldLabel>
@@ -533,7 +536,7 @@ function Order() {
               )}
 
               <div>
-                <FieldLegend className='font-medium py-2 px-3 bg-gray-100 rounded-2xl'>Service Details</FieldLegend>
+                <FieldLegend className='font-medium py-2 px-3 bg-muted rounded-2xl'>Service Details</FieldLegend>
                 <FieldGroup className='gap-4'>
                   <Field>
                     <FieldLabel>Design Service</FieldLabel>

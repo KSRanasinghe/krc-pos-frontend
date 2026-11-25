@@ -1,6 +1,6 @@
 import { getAllCustomers } from '@/api/customer';
+import ClearableInput from '@/components/common/ClearableInput';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import type { CustomerRes } from '@/types';
 import { useCallback, useEffect, useState } from 'react';
@@ -27,13 +27,14 @@ function Customer() {
       <h1 className="font-outfit text-2xl mb-3 md:text-3xl font-bold">Customers</h1>
       <Card className="w-full maxw-sm">
         <CardHeader>
-          <Input
-            className="w-1/2 md:w-1/4"
+          <ClearableInput
+            containerClassName="w-1/2 md:w-1/4"
             id="phone"
             placeholder="Customer Phone No."
             type="text"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
+            onClear={() => setPhone("")}
           />
         </CardHeader>
         <CardContent>

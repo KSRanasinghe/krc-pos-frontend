@@ -4,6 +4,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardHeader } from '@/components/ui/card';
+import ClearableInput from '@/components/common/ClearableInput';
 import { Command, CommandEmpty, CommandItem, CommandList } from '@/components/ui/command';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -169,13 +170,14 @@ function Payment() {
       <Card className="w-full maxw-sm">
         <CardHeader>
           <div className="inline-flex gap-2 flex-wrap">
-            <Input
-              className="w-1/2 md:w-1/8"
+            <ClearableInput
+              containerClassName="w-1/2 md:w-1/8"
               id="s_phone"
               placeholder="Customer Phone No."
               type="text"
               value={searchPhone}
               onChange={(e) => setSearchPhone(e.target.value)}
+              onClear={() => setSearchPhone("")}
             />
             <Select value={sortDir} onValueChange={setSortDir}>
               <SelectTrigger className="w-1/2 md:w-1/8">

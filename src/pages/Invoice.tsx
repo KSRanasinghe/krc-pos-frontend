@@ -2,8 +2,8 @@ import { getAllInvoices, getInvoicePdf } from '@/api/invoice';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
+import ClearableInput from '@/components/common/ClearableInput';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { INV_STATUSES, InvoiceStatus, type InvoiceSummary } from '@/types';
@@ -73,21 +73,23 @@ function Invoice() {
                 ))}
               </SelectContent>
             </Select>
-            <Input
-              className="w-1/2 md:w-1/8"
+            <ClearableInput
+              containerClassName="w-1/2 md:w-1/8"
               id='phone'
               placeholder='Customer Phone No.'
               type='text'
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
+              onClear={() => setPhone("")}
             />
-            <Input
-              className="w-1/2 md:w-1/8"
+            <ClearableInput
+              containerClassName="w-1/2 md:w-1/8"
               id='invoice'
               placeholder='Invoice No.'
               type='text'
               value={invoiceNo}
               onChange={(e) => setInvoiceNo(e.target.value)}
+              onClear={() => setInvoiceNo("")}
             />
           </div>
         </CardHeader>
