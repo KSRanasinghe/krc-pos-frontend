@@ -9,4 +9,5 @@ export interface CustomerRes {
   name: string;
   phone: string;
   note: string;
+  walletBalance:number;
 }

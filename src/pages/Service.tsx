@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import type { DesignTask, TaskVariantRes } from "@/types"
-import { PlusIcon, RefreshCw } from "lucide-react"
+import { Pencil, PlusIcon } from "lucide-react"
 import { useEffect, useState } from "react"
 import toast from "react-hot-toast"
 
@@ -236,7 +236,7 @@ function Service() {
                 <TableRow className="border-b">
                   <TableHead className="border-r border-border font-bold">Service Variant</TableHead>
                   <TableHead className="border-r border-border font-bold">Price (Rs.)</TableHead>
-                  <TableHead className="border-r border-border font-bold">Status</TableHead>
+                  <TableHead className="font-bold">Status</TableHead>
                   <TableHead className="border-r border-border font-bold"></TableHead>
                 </TableRow>
               </TableHeader>
@@ -251,7 +251,7 @@ function Service() {
                       <TableRow key={variant.uuid} className="border-b">
                         <TableCell className="border-r border-border">{variant.label}</TableCell>
                         <TableCell className="border-r border-border">{variant.price}</TableCell>
-                        <TableCell className="border-r border-border ">
+                        <TableCell>
                           <div className="flex items-center gap-2">
                             {variant.isActive ? "Active" : "Inactive"}
                             <Switch
@@ -262,7 +262,7 @@ function Service() {
                         </TableCell>
                         <TableCell className="border-r border-border text-center">
                           <Button variant="outline" onClick={() => openVEditDialog(variant)}>
-                            <RefreshCw size={18} />
+                            <Pencil size={18} />
                           </Button>
                         </TableCell>
                       </TableRow>

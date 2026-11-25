@@ -9,6 +9,7 @@ import Layout from './components/layout/Layout';
 import Service from './pages/Service';
 import Order from './pages/Order';
 import Invoice from './pages/Invoice';
+import Customer from './pages/Customer';
 
 const router = createBrowserRouter([
     {
@@ -28,7 +29,7 @@ const router = createBrowserRouter([
                     { path: "/invoices", element: <Invoice/> },
                     { path: "/services", element: <Service /> },
                     { path: "/payments", element: <div>Payments</div> },
-                    { path: "/customers", element: <div>Customers</div> },
+                    { path: "/customers", element: <Customer /> },
                 ]
             }
         ]
