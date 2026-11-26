@@ -1,8 +1,9 @@
-import { getAllInvoices, getInvoicePdf } from '@/api/invoice';
+import { getAllInvoices, getInvoice, getInvoicePdf } from '@/api/invoice';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import ClearableInput from '@/components/common/ClearableInput';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -19,6 +20,9 @@ function Invoice() {
   const [invoiceNo, setInvoiceNo] = useState<string>("");
   const [status, setStatus] = useState<string>("all");
   const [invoices, setInvoices] = useState<InvoiceSummary[]>([]);
+
+  //dropdown state - which invoice's details are being viewed
+  const [viewInvoice, setViewInvoice] = useState<InvoiceSummary | null>(null);
 
   //get all invoices
   const fetchInvoiceSummary = useCallback(() => {
@@ -52,6 +56,13 @@ function Invoice() {
     } catch (error) {
       console.log(error);
     }
+  };
+
+  //handle view - go fetch the latest numbers for just this one invoice
+  const handleView = (uuid: string) => {
+    getInvoice(uuid)
+      .then((res) => setViewInvoice(res.data))
+      .catch(() => toast.error("Failed to load invoice details."));
   };
 
   return (
@@ -133,10 +144,8 @@ function Invoice() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align='end' className='w-fit'>
-                            <DropdownMenuItem onClick={() => handleDownload(invoice.uuid)}>Download Invoice</DropdownMenuItem>
-                            {invoice.status !== InvoiceStatus.PAID &&
-                              <DropdownMenuItem>Pay</DropdownMenuItem>
-                            }
+                            <DropdownMenuItem onClick={() => handleView(invoice.uuid)}>View</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleDownload(invoice.uuid)}>Download</DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </TableCell>
@@ -147,6 +156,61 @@ function Invoice() {
           </Table>
         </CardContent>
       </Card >
+
+      {/* invoice details dialog */}
+      <Dialog open={!!viewInvoice} onOpenChange={(open) => !open && setViewInvoice(null)}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="font-bold text-xl">Invoice Details</DialogTitle>
+          </DialogHeader>
+          {viewInvoice && (
+            <Table className="border border-r-0">
+              <TableBody>
+                <TableRow className="flex">
+                  <TableCell className="w-1/3 font-bold border-r">Invoice No.</TableCell>
+                  <TableCell className="flex-1 border-r">{viewInvoice.invNo}</TableCell>
+                </TableRow>
+                <TableRow className="flex">
+                  <TableCell className="w-1/3 font-bold border-r">Order No.</TableCell>
+                  <TableCell className="flex-1 border-r">{viewInvoice.orderNo}</TableCell>
+                </TableRow>
+                <TableRow className="flex">
+                  <TableCell className="w-1/3 font-bold border-r">Customer</TableCell>
+                  <TableCell className="flex-1 border-r">{viewInvoice.customer}</TableCell>
+                </TableRow>
+                <TableRow className="flex">
+                  <TableCell className="w-1/3 font-bold border-r">Net Total</TableCell>
+                  <TableCell className="flex-1 border-r">Rs. {viewInvoice.netTotal}</TableCell>
+                </TableRow>
+                <TableRow className="flex">
+                  <TableCell className="w-1/3 font-bold border-r">Paid</TableCell>
+                  <TableCell className="flex-1 border-r">Rs. {viewInvoice.paid}</TableCell>
+                </TableRow>
+                <TableRow className="flex">
+                  <TableCell className="w-1/3 font-bold border-r">Balance Due</TableCell>
+                  <TableCell className="flex-1 border-r">Rs. {viewInvoice.netTotal - viewInvoice.paid}</TableCell>
+                </TableRow>
+                <TableRow className="flex">
+                  <TableCell className="w-1/3 font-bold border-r">Status</TableCell>
+                  <TableCell className="flex-1 border-r">
+                    <Badge className="text-md font-semibold" variant={viewInvoice.status === InvoiceStatus.PAID ? "success" : viewInvoice.status === InvoiceStatus.PARTIAL ? "warning" : "destructive"}>
+                      {viewInvoice.status}
+                    </Badge>
+                  </TableCell>
+                </TableRow>
+                <TableRow className="flex">
+                  <TableCell className="w-1/3 font-bold border-r">Created At</TableCell>
+                  <TableCell className="flex-1 border-r">{FormatDate(viewInvoice.createdAt)}</TableCell>
+                </TableRow>
+                <TableRow className="flex">
+                  <TableCell className="w-1/3 font-bold border-r">Updated At</TableCell>
+                  <TableCell className="flex-1 border-r">{FormatDate(viewInvoice.updatedAt)}</TableCell>
+                </TableRow>
+              </TableBody>
+            </Table>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

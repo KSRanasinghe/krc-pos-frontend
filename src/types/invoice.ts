@@ -14,6 +14,7 @@ export interface InvoiceSummary {
   orderNo: string;
   customer: string;
   netTotal: number;
+  paid: number;
   status: InvoiceStatus;
   createdAt: string;
   updatedAt: string;

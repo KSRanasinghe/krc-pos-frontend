@@ -323,7 +323,8 @@ function Payment() {
                     <SelectValue placeholder="Select a method" />
                   </SelectTrigger>
                   <SelectContent>
-                    {PAYMENT_METHODS.map((m) => (
+                    {/* wallet deduction isn't something a customer can just choose to pay with */}
+                    {PAYMENT_METHODS.filter((m) => m !== PaymentMethod.WALLET_DEDUCTION).map((m) => (
                       <SelectItem key={m} value={m}>{m}</SelectItem>
                     ))}
                   </SelectContent>
