@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { FormatDate } from "@/utils/FormatDate";
-import { FileWarning, ShoppingCart, Wallet } from "lucide-react";
+import { FileWarning, HandCoins, ShoppingCart, Wallet } from "lucide-react";
 
 function Dashboard() {
     const navigate = useNavigate();
@@ -43,10 +43,11 @@ function Dashboard() {
         <div className="flex flex-col gap-6">
             <h1 className="font-outfit text-2xl md:text-3xl font-bold">Dashboard</h1>
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                <StatCard icon={Wallet} label="Monthly Revenue" value={`Rs. ${data.monthlyRevenue}`} />
-                <StatCard icon={ShoppingCart} label="Pending Orders" value={data.pendingOrders} />
-                <StatCard icon={FileWarning} label="Unpaid Invoices" value={data.unpaidInvoices} />
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+                <StatCard accent="emerald" icon={Wallet} label="Monthly Revenue" value={`Rs. ${data.monthlyRevenue}`} />
+                <StatCard accent="teal" icon={ShoppingCart} label="Pending Orders" value={data.pendingOrders} />
+                <StatCard accent="amber" icon={FileWarning} label="Unpaid Invoices" value={data.unpaidInvoices} />
+                <StatCard accent="rose" icon={HandCoins} label="Total Due" value={`Rs. ${data.totalDueSum}`} />
             </div>
 
             {/* quick peek at the newest orders */}
@@ -58,7 +59,7 @@ function Dashboard() {
                     </CardAction>
                 </CardHeader>
                 <CardContent>
-                    <Table className="border border-r-0">
+                    <Table className="border">
                         <TableHeader>
                             <TableRow className="border-b">
                                 <TableHead className="border-r border-border font-bold">Order No.</TableHead>
