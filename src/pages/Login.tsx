@@ -5,7 +5,7 @@ import { Field, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
 import logoUrl from '@/assets/logo.svg'
-import bgUrl from '@/assets/login-bg.svg'
+import ModeToggle from '@/components/layout/ModeToggle'
 import { Eye, EyeClosed } from 'lucide-react'
 import React, { useState } from 'react'
 import toast from 'react-hot-toast'
@@ -42,32 +42,28 @@ function Login() {
 
 
   return (
-    // everything centered on one screen now, background image peeking through a tinted color layer
-    <div
-      className='relative min-h-screen w-full flex items-center justify-center bg-cover bg-center overflow-hidden'
-      style={{ backgroundImage: `url(${bgUrl})` }}
-    >
-      {/* this sits on top of the background image - semi transparent so the image still shows through */}
-      <div className='absolute inset-0 bg-linear-to-br from-emerald-600/40 via-teal-600/35 to-emerald-900/45'></div>
+    // plain muted page background - card itself stays the normal card color (white in light mode)
+    <div className='relative min-h-screen w-full flex items-center justify-center bg-muted dark:bg-background'>
+      {/* same toggle used in the header on the inner pages, just placed in the corner here since there's no header */}
+      <div className='absolute top-4 right-4'>
+        <ModeToggle />
+      </div>
 
-      {/* everything below needs z-10 so it shows above the two layers above */}
-      <div className='relative z-10 w-full max-w-sm px-4 flex flex-col items-center'>
-        <img src={logoUrl} className='w-16 h-16 mb-3 drop-shadow-lg' alt='logo' />
+      <div className='w-full max-w-sm px-4'>
+        {/* border is a bit stronger in dark mode so the card's edge actually stands out against the dark page,
+            and the shadow is tinted emerald instead of the usual plain gray/black */}
+        <Card className='w-full rounded-3xl border border-border dark:border-emerald-400/20 shadow-xl dark:shadow-emerald-400/10'>
+          <CardHeader className='flex flex-col items-center text-center gap-1'>
+            <img src={logoUrl} className='w-16 h-16 mb-3' alt='logo' />
 
-        {/* brand name in a gradient, mixing our 2 main colors */}
-        <h1 className='font-outfit font-bold text-4xl text-center tracking-tight mb-1 bg-linear-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent'>
-          KR Creations POS
-        </h1>
-        <p className='text-sm text-muted-foreground text-center mb-6'>Point of sale for your design studio</p>
-
-        <Card className='w-full pb-0 rounded-3xl border-0 bg-white/90 shadow-xl ring-1 ring-black/5 backdrop-blur-sm'>
-          <CardHeader className='gap-1'>
-            {/* no need for font-outfit here anymore, every title uses it by default now */}
-            <CardTitle className='text-xl font-semibold'>Welcome back</CardTitle>
-            <p className='text-sm text-muted-foreground'>Login to your account to continue</p>
+            {/* brand name in a gradient, mixing our 2 main colors */}
+            <CardTitle className='font-bold text-3xl tracking-tight bg-linear-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent'>
+              KR Creations POS
+            </CardTitle>
+            <p className='text-sm text-muted-foreground'>Point of sale for your design studio</p>
           </CardHeader>
           <form onSubmit={handleSubmit}>
-            <CardContent className='space-y-4 pb-6'>
+            <CardContent className='space-y-4'>
               <Field>
                 <FieldLabel>Username</FieldLabel>
                 <Input
@@ -95,7 +91,7 @@ function Login() {
                 </InputGroup>
               </Field>
             </CardContent>
-            <CardFooter className='bg-muted/60 py-6'>
+            <CardFooter className='mt-5'>
               {/* buttons are pill shaped by default now, just add the gradient so it uses both brand colors */}
               <Button
                 className='w-full bg-linear-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700'

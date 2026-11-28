@@ -8,3 +8,6 @@ export const login = (data: UserReq) =>
 
 export const validateRefreshToken = (refreshToken: string) =>
   api.post<AuthRes>(`${BASE_URL}/refresh`, { params: { refreshToken } });
+
+export const logout = (refreshToken: string) =>
+  api.post<void>(`${BASE_URL}/logout`, null, { params: { refreshToken } });

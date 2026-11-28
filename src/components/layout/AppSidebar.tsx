@@ -5,6 +5,7 @@ import { NavLink, useNavigate } from "react-router";
 import logoUrl from "@/assets/logo.svg"
 import { Button } from "../ui/button";
 import toast from "react-hot-toast";
+import { logout } from "@/api/auth";
 
 const links = [
   { to: "/", icon: LayoutDashboard, label: "Dashboard" },
@@ -19,7 +20,18 @@ function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { state } = useSidebar();
   const navigate = useNavigate();
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    const refreshToken = localStorage.getItem("refreshToken");
+
+    //tell the backend to revoke this refresh token, but log out locally either way
+    if (refreshToken) {
+      try {
+        await logout(refreshToken);
+      } catch {
+        // ignore - still proceed with clearing the local session below
+      }
+    }
+
     localStorage.removeItem("accessToken");
     localStorage.removeItem("refreshToken");
     toast.success("Logged out successfully.");
