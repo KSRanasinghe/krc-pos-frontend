@@ -9,10 +9,6 @@ export interface CustomerRes {
   name: string;
   phone: string;
   note: string;
-  walletBalance:number;
-}
-
-//how much a customer still owes across all their unpaid/partial invoices
-export interface CustomerDueRes {
-  totalDue: number;
+  walletBalance: number;
+  due: number;
 }

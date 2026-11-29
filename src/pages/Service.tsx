@@ -137,7 +137,7 @@ function Service() {
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <div>
         <h1 className="font-outfit text-2xl mb-3 md:text-3xl font-bold">Service</h1>
         <Card className="w-full maxw-sm">
@@ -208,9 +208,9 @@ function Service() {
       <div>
         <h2 className="font-outfit text-2xl mb-3 md:text-3xl font-bold">Service Variants</h2>
         <Card className="w-full maxw-sm">
-          <CardHeader>
+          <CardHeader className="has-data-[slot=card-action]:grid-cols-1 lg:has-data-[slot=card-action]:grid-cols-[1fr_auto] gap-2 lg:gap-1">
             <Select value={filteredTaskId} onValueChange={setFilteredTaskId}>
-              <SelectTrigger className="w-1/3">
+              <SelectTrigger className="w-full lg:w-1/3">
                 <SelectValue placeholder="Select a task" />
               </SelectTrigger>
               <SelectContent>
@@ -223,7 +223,8 @@ function Service() {
                   ))}
               </SelectContent>
             </Select>
-            <CardAction>
+            {/* below lg: own row, under the filter. from lg up: back to its normal spot beside it */}
+            <CardAction className="col-start-1 row-start-2 row-span-1 lg:col-start-2 lg:row-start-1 lg:row-span-2">
               <Button variant="outline" className="flex items-center gap-2" onClick={() => openVAddDialog()}>
                 <PlusIcon size={18} />
                 Add

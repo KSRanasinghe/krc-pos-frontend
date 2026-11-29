@@ -28,7 +28,7 @@ function Customer() {
       <Card className="w-full maxw-sm">
         <CardHeader>
           <ClearableInput
-            containerClassName="w-1/2 md:w-1/4"
+            containerClassName="w-full lg:w-1/8"
             id="phone"
             placeholder="Customer Phone No."
             type="text"
@@ -42,9 +42,9 @@ function Customer() {
             <TableHeader>
               <TableRow className="border-b">
                 <TableHead className="border-r border-border font-bold">#</TableHead>
-                <TableHead className="border-r border-border font-bold">Name</TableHead>
+                <TableHead className="border-r border-border font-bold">Customer</TableHead>
                 <TableHead className="border-r border-border font-bold">Phone No.</TableHead>
-                <TableHead className="border-r border-border font-bold">Note</TableHead>
+                <TableHead className="border-r border-border font-bold">Total Due (Rs.)</TableHead>
                 <TableHead className="font-bold">Wallet Balance (Rs.)</TableHead>
               </TableRow>
             </TableHeader>
@@ -57,9 +57,9 @@ function Customer() {
                 customers.map((customer, index) => (
                   <TableRow className="border-b" key={customer.uuid}>
                     <TableCell className="border-r border-border">{index + 1}</TableCell>
-                    <TableCell className="border-r border-border">{customer.name}</TableCell>
+                    <TableCell className="border-r border-border">{`${customer.name} - ${customer.note}`}</TableCell>
                     <TableCell className="border-r border-border">{customer.phone}</TableCell>
-                    <TableCell className="border-r border-border">{customer.note}</TableCell>
+                    <TableCell className="border-r border-border">{customer.due}</TableCell>
                     <TableCell>{customer.walletBalance}</TableCell>
                   </TableRow>
                 ))

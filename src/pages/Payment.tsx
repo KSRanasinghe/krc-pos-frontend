@@ -1,4 +1,4 @@
-import { getCustomerDue, searchByPhone } from '@/api/customer';
+import { getAllCustomers } from '@/api/customer';
 import { createPayment, getAllPayments, getPaymentPdf } from '@/api/payment';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
@@ -38,9 +38,6 @@ function Payment() {
   const [popoverOpen, setPopoverOpen] = useState(false);
   const [customers, setCustomers] = useState<CustomerRes[]>([]);
   const [selectedCustomer, setSelectedCustomer] = useState<CustomerRes | null>(null);
-
-  //how much the selected customer currently owes - null also doubles as "still loading"
-  const [totalDue, setTotalDue] = useState<number | null>(null);
 
   //the actual payment being made
   const [amount, setAmount] = useState<number>(0);
@@ -91,7 +88,7 @@ function Payment() {
         return;
       }
 
-      searchByPhone(phone)
+      getAllCustomers(phone)
         .then((res) => {
           setCustomers(res.data);
           setPopoverOpen(res.data.length > 0);
@@ -102,24 +99,10 @@ function Payment() {
     return () => clearTimeout(timer);
   }, [phone]);
 
-  //once a customer is picked, go fetch how much they owe
-  useEffect(() => {
-    if (!selectedCustomer) return;
-
-    getCustomerDue(selectedCustomer.phone)
-      .then((res) => {
-        setTotalDue(res.data.totalDue);
-        //default the amount to the full due, so paying it off is a single step
-        setAmount(res.data.totalDue);
-      })
-      .catch(() => toast.error("Failed to load customer due."));
-  }, [selectedCustomer]);
-
   const resetNewPaymentForm = () => {
     setPhone("");
     setCustomers([]);
     setSelectedCustomer(null);
-    setTotalDue(null);
     setAmount(0);
     setMethod(PaymentMethod.CASH);
   };
@@ -129,11 +112,20 @@ function Payment() {
     setNpOpen(true);
   };
 
+  //runs whenever the new payment dialog is closing, no matter how it closes
+  //(the Discard button, the Escape key, clicking outside, or the x button) - this way
+  //leftover form values can never carry over into the next time the dialog is opened
+  const handleNpOpenChange = (open: boolean) => {
+    if (!open) {
+      resetNewPaymentForm();
+    }
+    setNpOpen(open);
+  };
+
   //cancel just asks for confirmation first, same as discarding a new order
   const handleDiscardConfirm = () => {
-    resetNewPaymentForm();
     setNpDiscardOpen(false);
-    setNpOpen(false);
+    handleNpOpenChange(false);
   };
 
   const handlePay = async (e: React.FormEvent) => {
@@ -156,9 +148,8 @@ function Payment() {
       const response = await promise;
       downloadFile(response, "receipt.pdf");
 
-      resetNewPaymentForm();
-      setNpOpen(false);
       fetchPayments();
+      handleNpOpenChange(false);
     } catch (error) {
       console.log(error);
     }
@@ -168,10 +159,10 @@ function Payment() {
     <div className="grid grid-cols-1">
       <h1 className="font-outfit text-2xl mb-3 md:text-3xl font-bold">Payments</h1>
       <Card className="w-full maxw-sm">
-        <CardHeader>
+        <CardHeader className="has-data-[slot=card-action]:grid-cols-1 lg:has-data-[slot=card-action]:grid-cols-[1fr_auto] gap-2 lg:gap-1">
           <div className="inline-flex gap-2 flex-wrap">
             <ClearableInput
-              containerClassName="w-1/2 md:w-1/8"
+              containerClassName="w-full lg:w-1/8"
               id="s_phone"
               placeholder="Customer Phone No."
               type="text"
@@ -180,7 +171,7 @@ function Payment() {
               onClear={() => setSearchPhone("")}
             />
             <Select value={sortDir} onValueChange={setSortDir}>
-              <SelectTrigger className="w-1/2 md:w-1/8">
+              <SelectTrigger className="w-full lg:w-1/8">
                 <SelectValue placeholder="Sort by date" />
               </SelectTrigger>
               <SelectContent>
@@ -189,7 +180,8 @@ function Payment() {
               </SelectContent>
             </Select>
           </div>
-          <CardAction>
+          {/* below lg: own row, under the filters. from lg up: back to its normal spot beside them */}
+          <CardAction className="col-start-1 row-start-2 row-span-1 lg:col-start-2 lg:row-start-1 lg:row-span-2">
             <Button variant="outline" className="flex items-center gap-2" onClick={handleNewPaymentClick}>
               <PlusIcon size={18} />
               New Payment
@@ -243,7 +235,7 @@ function Payment() {
       </Card>
 
       {/* new payment dialog */}
-      <Dialog open={npOpen} onOpenChange={setNpOpen}>
+      <Dialog open={npOpen} onOpenChange={handleNpOpenChange}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
             <DialogTitle className="font-bold">New Payment</DialogTitle>
@@ -262,7 +254,6 @@ function Payment() {
                       onChange={(e) => {
                         setPhone(e.target.value);
                         setSelectedCustomer(null);
-                        setTotalDue(null);
                       }}
                     />
                   </PopoverTrigger>
@@ -277,6 +268,8 @@ function Payment() {
                               setSelectedCustomer(customer);
                               setPhone(customer.phone);
                               setPopoverOpen(false);
+                              //default the amount to the full due, so paying it off is a single step
+                              setAmount(customer.due);
                             }}
                           >
                             {customer.name} - {customer.phone}
@@ -297,9 +290,7 @@ function Payment() {
               {selectedCustomer && (
                 <div className="flex items-center justify-between rounded-xl border bg-muted/40 px-4 py-3">
                   <span className="text-sm text-muted-foreground">Total Due</span>
-                  <span className="text-lg font-bold">
-                    {totalDue === null ? "..." : `Rs. ${totalDue}`}
-                  </span>
+                  <span className="text-lg font-bold">Rs. {selectedCustomer.due}</span>
                 </div>
               )}
 
@@ -335,7 +326,7 @@ function Payment() {
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setNpDiscardOpen(true)}>Cancel</Button>
               {/* no due = nothing to pay, so don't let this get submitted */}
-              <Button type="submit" disabled={!selectedCustomer || !totalDue}>Pay</Button>
+              <Button type="submit" disabled={!selectedCustomer || !selectedCustomer.due}>Pay</Button>
             </DialogFooter>
           </form>
         </DialogContent>

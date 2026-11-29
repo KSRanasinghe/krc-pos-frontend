@@ -72,7 +72,7 @@ function Invoice() {
         <CardHeader>
           <div className="inline-flex gap-2 flex-wrap">
             <Select value={status} onValueChange={(value) => setStatus(value as InvoiceStatus)}>
-              <SelectTrigger className="w-1/2 md:w-1/8">
+              <SelectTrigger className="w-full lg:w-1/8">
                 <SelectValue placeholder="Select a status" />
               </SelectTrigger>
               <SelectContent>
@@ -85,7 +85,7 @@ function Invoice() {
               </SelectContent>
             </Select>
             <ClearableInput
-              containerClassName="w-1/2 md:w-1/8"
+              containerClassName="w-full lg:w-1/8"
               id='phone'
               placeholder='Customer Phone No.'
               type='text'
@@ -94,7 +94,7 @@ function Invoice() {
               onClear={() => setPhone("")}
             />
             <ClearableInput
-              containerClassName="w-1/2 md:w-1/8"
+              containerClassName="w-full lg:w-1/8"
               id='invoice'
               placeholder='Invoice No.'
               type='text'
@@ -120,7 +120,7 @@ function Invoice() {
             <TableBody>
               {invoices.length === 0 ? (
                 <TableRow className="border-b">
-                  <TableCell className="border-r border-border text-center text-gray-500" colSpan={8}>No data available.</TableCell>
+                  <TableCell className="border-r border-border text-center text-gray-500" colSpan={7}>No data available.</TableCell>
                 </TableRow>
               ) :
                 (

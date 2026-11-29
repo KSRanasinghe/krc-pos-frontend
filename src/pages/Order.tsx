@@ -1,4 +1,4 @@
-import { searchByPhone } from '@/api/customer';
+import { getAllCustomers } from '@/api/customer';
 import { createInvoice } from '@/api/invoice';
 import { addNewItems, cancelOrder, createOrder, deleteOrderItem, getAllOrders, getOrder } from '@/api/order';
 import { findByDesignTaskUuid, getAllTasks } from '@/api/task';
@@ -44,7 +44,7 @@ function Order() {
   const [note, setNote] = useState<string>("");
   const [popoverOpen, setPopoverOpen] = useState(false);
   const [customers, setCustomers] = useState<CustomerRes[]>([]);
-  const [selectedCustomer, setSelectedCustomer] = useState<CustomerRes>(null);
+  const [selectedCustomer, setSelectedCustomer] = useState<CustomerRes | null>(null);
   const [taskUuid, setTaskUuid] = useState<string>("");
   const [variantUuid, setVariantUuid] = useState<string>("");
   const [quantity, setQuantity] = useState<number>(1);
@@ -76,7 +76,7 @@ function Order() {
         return;
       }
 
-      searchByPhone(phone)
+      getAllCustomers(phone)
         .then((res) => {
           setCustomers(res.data);
           setPopoverOpen(res.data.length > 0);
@@ -174,6 +174,17 @@ function Order() {
     setItemReqs([]);
   }
 
+  //runs whenever the new order/add items dialog is closing, no matter how it closes
+  //(the Discard button, the Escape key, clicking outside, or the x button) - this way
+  //leftover cart items can never carry over into the next time the dialog is opened
+  const handleDialogOpenChange = (open: boolean) => {
+    if (!open) {
+      handleDiscard();
+      setAddItemsOrder(null);
+    }
+    setDialogOpen(open);
+  }
+
   //handle cart item increase
   const handleIncreaseQty = (vuuid: string) => {
     setItemReqs(itemReqs.map(item =>
@@ -251,9 +262,8 @@ function Order() {
 
     try {
       await reqPromise;
-      handleDiscard();
       fetchOrderSummary();
-      setDialogOpen(false);
+      handleDialogOpenChange(false);
     } catch (error) {
       console.log(error);
     }
@@ -345,10 +355,10 @@ function Order() {
     <div className="grid grid-cols-1">
       <h1 className="font-outfit text-2xl mb-3 md:text-3xl font-bold">Orders</h1>
       <Card className="w-full maxw-sm">
-        <CardHeader>
+        <CardHeader className="has-data-[slot=card-action]:grid-cols-1 lg:has-data-[slot=card-action]:grid-cols-[1fr_auto] gap-2 lg:gap-1">
           <div className="inline-flex gap-2 flex-wrap">
             <Select value={status} onValueChange={(value) => setStatus(value as OrderStatus)}>
-              <SelectTrigger className="w-1/2 md:w-1/8">
+              <SelectTrigger className="w-full lg:w-1/8">
                 <SelectValue placeholder="Select a status" />
               </SelectTrigger>
               <SelectContent>
@@ -361,7 +371,7 @@ function Order() {
               </SelectContent>
             </Select>
             <ClearableInput
-              containerClassName="w-1/2 md:w-1/8"
+              containerClassName="w-full lg:w-1/8"
               id='s_phone'
               placeholder='Customer Phone No.'
               type='text'
@@ -370,7 +380,7 @@ function Order() {
               onClear={() => setSearchPhone("")}
             />
             <ClearableInput
-              containerClassName="w-1/2 md:w-1/8"
+              containerClassName="w-full lg:w-1/8"
               id='s_order'
               placeholder='Order No.'
               type='text'
@@ -379,7 +389,8 @@ function Order() {
               onClear={() => setOrderNo("")}
             />
           </div>
-          <CardAction>
+          {/* below lg: own row, under the filters. from lg up: back to its normal spot beside them */}
+          <CardAction className="col-start-1 row-start-2 row-span-1 lg:col-start-2 lg:row-start-1 lg:row-span-2">
             <Button variant="outline" className="flex items-center gap-2" onClick={handleAddOrderDialog}>
               <PlusIcon size={18} />
               Add
@@ -404,7 +415,7 @@ function Order() {
             <TableBody>
               {orders.length === 0 ? (
                 <TableRow className="border-b">
-                  <TableCell className="border-r border-border text-center text-gray-500" colSpan={8}>No data available.</TableCell>
+                  <TableCell className="border-r border-border text-center text-gray-500" colSpan={9}>No data available.</TableCell>
                 </TableRow>
               ) :
                 (
@@ -455,7 +466,7 @@ function Order() {
       </Card >
 
       {/* order add/update dialog */}
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen} >
+      <Dialog open={dialogOpen} onOpenChange={handleDialogOpenChange} >
         <DialogContent className="sm:max-w-6xl max-h-[90vh] overflow-y-auto gap-4">
           <DialogHeader>
             <DialogTitle className="font-bold text-xl">
@@ -603,7 +614,7 @@ function Order() {
                 <TableBody>
                   {itemReqs.length === 0 ? (
                     <TableRow className="border-b">
-                      <TableCell className="border-r border-border text-center text-gray-500" colSpan={8}>No data yet.</TableCell>
+                      <TableCell className="border-r border-border text-center text-gray-500" colSpan={5}>No data yet.</TableCell>
                     </TableRow>
                   ) :
                     (
@@ -647,7 +658,7 @@ function Order() {
                 </AlertDialogHeader>
                 <AlertDialogFooter className='-mx-4 -mb-4 p-4 bg-muted/50 border-t'>
                   <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction onClick={handleDiscard} variant='destructive'>Discard</AlertDialogAction>
+                  <AlertDialogAction onClick={() => handleDialogOpenChange(false)} variant='destructive'>Discard</AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
