@@ -10,6 +10,7 @@ import { Eye, EyeClosed } from 'lucide-react'
 import React, { useState } from 'react'
 import toast from 'react-hot-toast'
 import { useNavigate } from 'react-router'
+import { getErrorMessage } from '@/lib/errors'
 
 function Login() {
   const navigate = useNavigate();
@@ -27,7 +28,7 @@ function Login() {
     toast.promise(loginPromise, {
       loading: 'Please Wait...',
       success: 'Login Successful.',
-      error: 'Invalid Credentials.'
+      error: (err) => getErrorMessage(err, 'Invalid Credentials.')
     });
 
     try {
