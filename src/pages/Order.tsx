@@ -138,6 +138,11 @@ function Order() {
 
     if (!selectedTask || !selectedVariant) return;
 
+    if (!Number.isInteger(quantity) || quantity < 1) {
+      toast.error('Quantity must be at least 1.');
+      return;
+    }
+
     const existingIndex = itemReqs.findIndex(item => item.variantUuid === selectedVariant.uuid);
 
     if (existingIndex !== -1) {
@@ -198,7 +203,7 @@ function Order() {
   const handleDecreaseQty = (variantUuid: string) => {
     const item = itemReqs.find(i => i.variantUuid === variantUuid);
 
-    if (item?.quantity === 1) {
+    if ((item?.quantity ?? 0) <= 1) {
       setConfirmAction({
         title: "Remove this item?",
         description: "This item will be removed from the cart.",
@@ -592,7 +597,7 @@ function Order() {
                       required
                       value={quantity}
                       min={1}
-                      onChange={(e) => setQuantity(Number(e.target.value))}
+                      onChange={(e) => setQuantity(Math.max(1, Math.floor(Number(e.target.value)) || 1))}
                     />
                   </Field>
                   <Button onClick={handleAddToCart}>Add to Cart</Button>
