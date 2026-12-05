@@ -1,5 +1,6 @@
 import { getAllCustomers } from '@/api/customer';
 import ClearableInput from '@/components/common/ClearableInput';
+import PaginationControls from '@/components/common/PaginationControls';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import type { CustomerRes } from '@/types';
@@ -11,16 +12,31 @@ function Customer() {
   const [phone, setPhone] = useState<string>("");
   const [customers, setCustomers] = useState<CustomerRes[]>([]);
 
+  //pagination state
+  const [page, setPage] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+  const [totalElements, setTotalElements] = useState(0);
+
   //get all customers, filtered by phone if typed in
   const fetchCustomers = useCallback(() => {
-    getAllCustomers(phone || undefined)
-      .then((res) => setCustomers(res.data))
+    getAllCustomers(phone || undefined, page)
+      .then((res) => {
+        setCustomers(res.data.content);
+        setTotalPages(res.data.totalPages);
+        setTotalElements(res.data.totalElements);
+      })
       .catch(() => toast.error("Failed to load customers."));
-  }, [phone]);
+  }, [phone, page]);
 
   useEffect(() => {
     fetchCustomers();
   }, [fetchCustomers]);
+
+  //jump back to page 0 whenever the filter changes
+  const handlePhoneChange = (value: string) => {
+    setPhone(value);
+    setPage(0);
+  };
 
   return (
     <div className="grid grid-cols-1">
@@ -33,8 +49,8 @@ function Customer() {
             placeholder="Customer Phone No."
             type="text"
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            onClear={() => setPhone("")}
+            onChange={(e) => handlePhoneChange(e.target.value)}
+            onClear={() => handlePhoneChange("")}
           />
         </CardHeader>
         <CardContent>
@@ -56,7 +72,7 @@ function Customer() {
               ) : (
                 customers.map((customer, index) => (
                   <TableRow className="border-b" key={customer.uuid}>
-                    <TableCell className="border-r border-border">{index + 1}</TableCell>
+                    <TableCell className="border-r border-border">{page * 10 + index + 1}</TableCell>
                     <TableCell className="border-r border-border">{`${customer.name} - ${customer.note}`}</TableCell>
                     <TableCell className="border-r border-border">{customer.phone}</TableCell>
                     <TableCell className="border-r border-border">{customer.due}</TableCell>
@@ -66,6 +82,12 @@ function Customer() {
               )}
             </TableBody>
           </Table>
+          <PaginationControls
+            page={page}
+            totalPages={totalPages}
+            totalElements={totalElements}
+            onPageChange={setPage}
+          />
         </CardContent>
       </Card>
     </div>

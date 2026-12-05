@@ -6,6 +6,7 @@ import ClearableInput from '@/components/common/ClearableInput';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import PaginationControls from '@/components/common/PaginationControls';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { INV_STATUSES, InvoiceStatus, type InvoiceSummary } from '@/types';
 import { downloadFile } from '@/utils/downloadFile';
@@ -24,21 +25,41 @@ function Invoice() {
   //dropdown state - which invoice's details are being viewed
   const [viewInvoice, setViewInvoice] = useState<InvoiceSummary | null>(null);
 
-  //get all invoices
+  //pagination state
+  const [page, setPage] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+  const [totalElements, setTotalElements] = useState(0);
+
+  //get all invoices - backend already sorts by createdAt desc
   const fetchInvoiceSummary = useCallback(() => {
-    getAllInvoices(invoiceNo || undefined, phone || undefined, status === "all" ? undefined : (status as InvoiceStatus))
+    getAllInvoices(invoiceNo || undefined, phone || undefined, status === "all" ? undefined : (status as InvoiceStatus), page)
       .then((res) => {
-        const sorted = [...res.data].sort(
-          (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-        );
-        setInvoices(sorted);
+        setInvoices(res.data.content);
+        setTotalPages(res.data.totalPages);
+        setTotalElements(res.data.totalElements);
       })
       .catch(() => toast.error("Failed to load invoices."));
-  }, [invoiceNo, phone, status]);
+  }, [invoiceNo, phone, status, page]);
 
   useEffect(() => {
     fetchInvoiceSummary();
   }, [fetchInvoiceSummary]);
+
+  //jump back to page 0 whenever a filter changes
+  const handlePhoneChange = (value: string) => {
+    setPhone(value);
+    setPage(0);
+  };
+
+  const handleInvoiceNoChange = (value: string) => {
+    setInvoiceNo(value);
+    setPage(0);
+  };
+
+  const handleStatusChange = (value: string) => {
+    setStatus(value);
+    setPage(0);
+  };
 
   //handle invoice download
   const handleDownload = async (uuid: string) => {
@@ -71,7 +92,7 @@ function Invoice() {
       <Card className="w-full maxw-sm">
         <CardHeader>
           <div className="inline-flex gap-2 flex-wrap">
-            <Select value={status} onValueChange={(value) => setStatus(value as InvoiceStatus)}>
+            <Select value={status} onValueChange={(value) => handleStatusChange(value as InvoiceStatus)}>
               <SelectTrigger className="w-full lg:w-1/8">
                 <SelectValue placeholder="Select a status" />
               </SelectTrigger>
@@ -90,8 +111,8 @@ function Invoice() {
               placeholder='Customer Phone No.'
               type='text'
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              onClear={() => setPhone("")}
+              onChange={(e) => handlePhoneChange(e.target.value)}
+              onClear={() => handlePhoneChange("")}
             />
             <ClearableInput
               containerClassName="w-full lg:w-1/8"
@@ -99,8 +120,8 @@ function Invoice() {
               placeholder='Invoice No.'
               type='text'
               value={invoiceNo}
-              onChange={(e) => setInvoiceNo(e.target.value)}
-              onClear={() => setInvoiceNo("")}
+              onChange={(e) => handleInvoiceNoChange(e.target.value)}
+              onClear={() => handleInvoiceNoChange("")}
             />
           </div>
         </CardHeader>
@@ -126,7 +147,7 @@ function Invoice() {
                 (
                   invoices.map((invoice, index) => (
                     <TableRow className="border-b" key={invoice.uuid}>
-                      <TableCell className="border-r border-border">{index + 1}</TableCell>
+                      <TableCell className="border-r border-border">{page * 10 + index + 1}</TableCell>
                       <TableCell className="border-r border-border">{invoice.invNo}</TableCell>
                       <TableCell className="border-r border-border">{invoice.orderNo}</TableCell>
                       <TableCell className="border-r border-border">{invoice.customer}</TableCell>
@@ -154,6 +175,12 @@ function Invoice() {
                 )}
             </TableBody>
           </Table>
+          <PaginationControls
+            page={page}
+            totalPages={totalPages}
+            totalElements={totalElements}
+            onPageChange={setPage}
+          />
         </CardContent>
       </Card >
 

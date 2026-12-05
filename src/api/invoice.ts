@@ -1,10 +1,10 @@
-import type { InvoiceStatus, InvoiceSummary } from "@/types";
+import type { InvoiceStatus, InvoiceSummary, Page } from "@/types";
 import api from "./axios";
 
 const BASE_URL = '/api/invoices';
 
-export const getAllInvoices = (invNo?: string, phone?: string, status?: InvoiceStatus) =>
-  api.get<InvoiceSummary[]>(BASE_URL, { params: { invNo, phone, status } });
+export const getAllInvoices = (invNo?: string, phone?: string, status?: InvoiceStatus, page = 0, size = 10) =>
+  api.get<Page<InvoiceSummary>>(BASE_URL, { params: { invNo, phone, status, page, size } });
 
 //used by the view dialog, to get the latest numbers for a single invoice
 export const getInvoice = (uuid: string) =>

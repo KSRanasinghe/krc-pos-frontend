@@ -1,11 +1,10 @@
-import type { PaymentReq, PaymentRes } from "@/types";
+import type { PaymentReq, PaymentRes, Page } from "@/types";
 import api from "./axios";
 
 const BASE_URL = '/api/payments';
 
-//only phone filtering exists on the backend - sorting is done on our side
-export const getAllPayments = (phone?: string) =>
-  api.get<PaymentRes[]>(BASE_URL, { params: { phone } });
+export const getAllPayments = (phone?: string, sortDir: 'asc' | 'desc' = 'desc', page = 0, size = 10) =>
+  api.get<Page<PaymentRes>>(BASE_URL, { params: { phone, sort: `paidAt,${sortDir}`, page, size } });
 
 //backend sends back the receipt as a ready-to-download pdf, not json
 export const createPayment = (data: PaymentReq) =>

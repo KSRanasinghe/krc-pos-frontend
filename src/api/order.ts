@@ -1,10 +1,10 @@
-import type { OrderDetails, OrderItemReq, OrderReq, OrderStatus, OrderSummary } from "@/types";
+import type { OrderDetails, OrderItemReq, OrderReq, OrderStatus, OrderSummary, Page } from "@/types";
 import api from "./axios";
 
 const BASE_URL = '/api/orders';
 
-export const getAllOrders = (status?: OrderStatus, phone?: string, orderNo?: string) =>
-  api.get<OrderSummary[]>(BASE_URL, { params: { status, phone, orderNo } })
+export const getAllOrders = (status?: OrderStatus, phone?: string, orderNo?: string, page = 0, size = 10) =>
+  api.get<Page<OrderSummary>>(BASE_URL, { params: { status, phone, orderNo, page, size } })
 
 export const createOrder = (data: OrderReq) =>
   api.post<OrderSummary>(BASE_URL, data);

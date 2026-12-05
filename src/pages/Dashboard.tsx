@@ -27,13 +27,9 @@ function Dashboard() {
     }, []);
 
     useEffect(() => {
-        getAllOrders()
-            .then((res) => {
-                const sorted = [...res.data].sort(
-                    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-                );
-                setRecentOrders(sorted.slice(0, 5));
-            })
+        //backend already sorts by createdAt desc, so the first page of 5 is the newest 5
+        getAllOrders(undefined, undefined, undefined, 0, 5)
+            .then((res) => setRecentOrders(res.data.content))
             .catch(() => toast.error("Failed to load recent orders."));
     }, []);
 

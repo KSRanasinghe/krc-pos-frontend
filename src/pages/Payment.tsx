@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardHeader } from '@/components/ui/card';
 import ClearableInput from '@/components/common/ClearableInput';
+import PaginationControls from '@/components/common/PaginationControls';
 import { Command, CommandEmpty, CommandItem, CommandList } from '@/components/ui/command';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -44,24 +45,36 @@ function Payment() {
   const [amount, setAmount] = useState<number>(0);
   const [method, setMethod] = useState<PaymentMethod>(PaymentMethod.CASH);
 
-  //get all payments, filtered by phone then sorted on our side
-  //(the api only supports filtering by phone, no sorting)
+  //pagination state
+  const [page, setPage] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+  const [totalElements, setTotalElements] = useState(0);
+
+  //get all payments, filtered by phone, sorted and paginated server-side
   const fetchPayments = useCallback(() => {
-    getAllPayments(searchPhone || undefined)
+    getAllPayments(searchPhone || undefined, sortDir as 'asc' | 'desc', page)
       .then((res) => {
-        const sorted = [...res.data].sort((a, b) =>
-          sortDir === "asc"
-            ? new Date(a.paidAt).getTime() - new Date(b.paidAt).getTime()
-            : new Date(b.paidAt).getTime() - new Date(a.paidAt).getTime()
-        );
-        setPayments(sorted);
+        setPayments(res.data.content);
+        setTotalPages(res.data.totalPages);
+        setTotalElements(res.data.totalElements);
       })
       .catch(() => toast.error("Failed to load payments."));
-  }, [searchPhone, sortDir]);
+  }, [searchPhone, sortDir, page]);
 
   useEffect(() => {
     fetchPayments();
   }, [fetchPayments]);
+
+  //jump back to page 0 whenever a filter/sort changes
+  const handleSearchPhoneChange = (value: string) => {
+    setSearchPhone(value);
+    setPage(0);
+  };
+
+  const handleSortDirChange = (value: string) => {
+    setSortDir(value);
+    setPage(0);
+  };
 
   //handle receipt download
   const handleDownload = async (uuid: string) => {
@@ -91,8 +104,8 @@ function Payment() {
 
       getAllCustomers(phone)
         .then((res) => {
-          setCustomers(res.data);
-          setPopoverOpen(res.data.length > 0);
+          setCustomers(res.data.content);
+          setPopoverOpen(res.data.content.length > 0);
         })
         .catch(() => toast.error("Search failed"));
     }, 300); // debounce
@@ -168,10 +181,10 @@ function Payment() {
               placeholder="Customer Phone No."
               type="text"
               value={searchPhone}
-              onChange={(e) => setSearchPhone(e.target.value)}
-              onClear={() => setSearchPhone("")}
+              onChange={(e) => handleSearchPhoneChange(e.target.value)}
+              onClear={() => handleSearchPhoneChange("")}
             />
-            <Select value={sortDir} onValueChange={setSortDir}>
+            <Select value={sortDir} onValueChange={handleSortDirChange}>
               <SelectTrigger className="w-full lg:w-1/8">
                 <SelectValue placeholder="Sort by date" />
               </SelectTrigger>
@@ -209,7 +222,7 @@ function Payment() {
               ) : (
                 payments.map((payment, index) => (
                   <TableRow className="border-b" key={payment.uuid}>
-                    <TableCell className="border-r border-border">{index + 1}</TableCell>
+                    <TableCell className="border-r border-border">{page * 10 + index + 1}</TableCell>
                     <TableCell className="border-r border-border">{payment.customerName}</TableCell>
                     <TableCell className="border-r border-border">{payment.phone}</TableCell>
                     <TableCell className="border-r border-border">{payment.amount}</TableCell>
@@ -232,6 +245,12 @@ function Payment() {
               )}
             </TableBody>
           </Table>
+          <PaginationControls
+            page={page}
+            totalPages={totalPages}
+            totalElements={totalElements}
+            onPageChange={setPage}
+          />
         </CardContent>
       </Card>
 

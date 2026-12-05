@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardHeader } from '@/components/ui/card';
 import ClearableInput from '@/components/common/ClearableInput';
+import PaginationControls from '@/components/common/PaginationControls';
 import { Command, CommandEmpty, CommandItem, CommandList } from '@/components/ui/command';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -62,6 +63,11 @@ function Order() {
   const [completingOrder, setCompletingOrder] = useState<{ uuid: string, orderNo: string } | null>(null);
   const [discount, setDiscount] = useState<number>(0);
 
+  //pagination state for the orders table
+  const [page, setPage] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+  const [totalElements, setTotalElements] = useState(0);
+
   //use same alert for different purpose
   const [confirmAction, setConfirmAction] = useState<{
     title: string;
@@ -79,8 +85,8 @@ function Order() {
 
       getAllCustomers(phone)
         .then((res) => {
-          setCustomers(res.data);
-          setPopoverOpen(res.data.length > 0);
+          setCustomers(res.data.content);
+          setPopoverOpen(res.data.content.length > 0);
         })
         .catch(() => toast.error("Search failed"));
     }, 300); // debounce
@@ -88,21 +94,36 @@ function Order() {
     return () => clearTimeout(timer);
   }, [phone]);
 
-  //get all orders
+  //get all orders - backend already sorts by createdAt desc
   const fetchOrderSummary = useCallback(() => {
-    getAllOrders(status === "all" ? undefined : (status as OrderStatus), searchPhone || undefined, orderNo || undefined)
+    getAllOrders(status === "all" ? undefined : (status as OrderStatus), searchPhone || undefined, orderNo || undefined, page)
       .then((res) => {
-        const sorted = [...res.data].sort(
-          (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-        );
-        setOrders(sorted);
+        setOrders(res.data.content);
+        setTotalPages(res.data.totalPages);
+        setTotalElements(res.data.totalElements);
       })
       .catch(() => toast.error("Failed to load orders"));
-  }, [status, searchPhone, orderNo]);
+  }, [status, searchPhone, orderNo, page]);
 
   useEffect(() => {
     fetchOrderSummary();
   }, [fetchOrderSummary]);
+
+  //jump back to page 0 whenever a filter changes
+  const handleStatusChange = (value: string) => {
+    setStatus(value);
+    setPage(0);
+  };
+
+  const handleSearchPhoneChange = (value: string) => {
+    setSearchPhone(value);
+    setPage(0);
+  };
+
+  const handleOrderNoChange = (value: string) => {
+    setOrderNo(value);
+    setPage(0);
+  };
 
   //load all tasks
   useEffect(() => {
@@ -363,7 +384,7 @@ function Order() {
       <Card className="w-full maxw-sm">
         <CardHeader className="has-data-[slot=card-action]:grid-cols-1 lg:has-data-[slot=card-action]:grid-cols-[1fr_auto] gap-2 lg:gap-1">
           <div className="inline-flex gap-2 flex-wrap">
-            <Select value={status} onValueChange={(value) => setStatus(value as OrderStatus)}>
+            <Select value={status} onValueChange={(value) => handleStatusChange(value as OrderStatus)}>
               <SelectTrigger className="w-full lg:w-1/8">
                 <SelectValue placeholder="Select a status" />
               </SelectTrigger>
@@ -382,8 +403,8 @@ function Order() {
               placeholder='Customer Phone No.'
               type='text'
               value={searchPhone}
-              onChange={(e) => setSearchPhone(e.target.value)}
-              onClear={() => setSearchPhone("")}
+              onChange={(e) => handleSearchPhoneChange(e.target.value)}
+              onClear={() => handleSearchPhoneChange("")}
             />
             <ClearableInput
               containerClassName="w-full lg:w-1/8"
@@ -391,8 +412,8 @@ function Order() {
               placeholder='Order No.'
               type='text'
               value={orderNo}
-              onChange={(e) => setOrderNo(e.target.value)}
-              onClear={() => setOrderNo("")}
+              onChange={(e) => handleOrderNoChange(e.target.value)}
+              onClear={() => handleOrderNoChange("")}
             />
           </div>
           {/* below lg: own row, under the filters. from lg up: back to its normal spot beside them */}
@@ -427,7 +448,7 @@ function Order() {
                 (
                   orders.map((order, index) => (
                     <TableRow className="border-b" key={order.uuid}>
-                      <TableCell className="border-r border-border">{index + 1}</TableCell>
+                      <TableCell className="border-r border-border">{page * 10 + index + 1}</TableCell>
                       <TableCell className="border-r border-border">{order.orderNo}</TableCell>
                       <TableCell className="border-r border-border">{`${order.customer.name} - ${order.customer.note}`}</TableCell>
                       <TableCell className="border-r border-border">{order.customer.phone}</TableCell>
@@ -468,6 +489,12 @@ function Order() {
                 )}
             </TableBody>
           </Table>
+          <PaginationControls
+            page={page}
+            totalPages={totalPages}
+            totalElements={totalElements}
+            onPageChange={setPage}
+          />
         </CardContent>
       </Card >
 
