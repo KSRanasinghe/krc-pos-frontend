@@ -18,6 +18,7 @@ import { Separator } from '@/components/ui/separator';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ORDER_STATUSES, OrderStatus, type CustomerRes, type DesignTask, type OrderDetails, type OrderItemReq, type OrderSummary, type TaskVariantRes, type TempOrderItem } from '@/types';
 import { downloadFile } from '@/utils/downloadFile';
+import { getErrorMessage } from '@/lib/errors';
 import { FormatDate } from '@/utils/FormatDate';
 import { EllipsisVertical, Minus, Plus, PlusIcon, Trash2 } from 'lucide-react';
 import React, { useCallback, useEffect, useState } from 'react'
@@ -257,7 +258,7 @@ function Order() {
     toast.promise(reqPromise, {
       loading: 'Please Wait...',
       success: successMsg,
-      error: 'Something went wrong.'
+      error: (err) => getErrorMessage(err)
     });
 
     try {
@@ -283,8 +284,8 @@ function Order() {
       await cancelOrder(uuid);
       toast.success('Order Cancelled.');
       fetchOrderSummary();
-    } catch {
-      toast.error('Something went wrong.')
+    } catch (error) {
+      toast.error(getErrorMessage(error));
     }
   }
 
@@ -317,7 +318,7 @@ function Order() {
     toast.promise(promise, {
       loading: "Generating invoice...",
       success: "Order completed!",
-      error: "Failed to complete order",
+      error: (err) => getErrorMessage(err, "Failed to complete order"),
     });
 
     try {
@@ -346,8 +347,8 @@ function Order() {
       await deleteOrderItem(itemUUID);
       toast.success('Item Removed.');
       fetchOrderDetails();
-    } catch {
-      toast.error('Something went wrong.');
+    } catch (error) {
+      toast.error(getErrorMessage(error));
     }
   }
 

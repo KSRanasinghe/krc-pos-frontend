@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import type { DesignTask, TaskVariantRes } from "@/types"
+import { getErrorMessage } from "@/lib/errors"
 import { Pencil, PlusIcon } from "lucide-react"
 import { useEffect, useState } from "react"
 import toast from "react-hot-toast"
@@ -50,8 +51,8 @@ function Service() {
       await updateTaskState(uuid);
       toast.success("Status updated.");
       fetchData();
-    } catch {
-      toast.error("Failed to update status");
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Failed to update status"));
     }
   }
 
@@ -64,7 +65,7 @@ function Service() {
     toast.promise(savePromise, {
       loading: "Please wait...",
       success: "New service added.",
-      error: "Something went wrong."
+      error: (err) => getErrorMessage(err)
     });
 
     try {
@@ -102,8 +103,8 @@ function Service() {
       setFilteredTaskId("");
       setVariants([]);
       setVDOpen(false);
-    } catch {
-      toast.error("Something went wrong.");
+    } catch (error) {
+      toast.error(getErrorMessage(error));
     }
   }
 

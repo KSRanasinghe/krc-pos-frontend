@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { InvoiceStatus, PAYMENT_METHODS, PaymentMethod, type CustomerRes, type PaymentRes } from '@/types';
 import { downloadFile } from '@/utils/downloadFile';
+import { getErrorMessage } from '@/lib/errors';
 import { FormatDate } from '@/utils/FormatDate';
 import { EllipsisVertical, PlusIcon } from 'lucide-react';
 import React, { useCallback, useEffect, useState } from 'react';
@@ -69,7 +70,7 @@ function Payment() {
     toast.promise(promise, {
       loading: "Downloading...",
       success: "Receipt downloaded!",
-      error: "Failed to download receipt",
+      error: (err) => getErrorMessage(err, "Failed to download receipt"),
     });
 
     try {
@@ -141,7 +142,7 @@ function Payment() {
     toast.promise(promise, {
       loading: "Please wait...",
       success: "Payment successful!",
-      error: "Something went wrong.",
+      error: (err) => getErrorMessage(err),
     });
 
     try {
