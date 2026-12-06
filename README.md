@@ -1,75 +1,111 @@
-# React + TypeScript + Vite
+# KR Creations POS — Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A Point of Sale (POS) dashboard for **KR Creations**, a graphic design business, to manage customers, services, orders, payments, and invoicing. Built with React, TypeScript, and Vite.
 
-Currently, two official plugins are available:
+> Pairs with a Spring Boot backend API — [krc-pos-backend](https://github.com/KSRanasinghe/krc-pos-backend).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+---
 
-## React Compiler
+## Tech Stack
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **Framework:** React 19 + TypeScript, built with Vite
+- **Routing:** React Router (protected/public route guards)
+- **Styling:** Tailwind CSS v4 + shadcn/ui (Radix primitives)
+- **HTTP Client:** Axios, with an interceptor for automatic access-token refresh
+- **Notifications:** react-hot-toast
+- **Testing:** Vitest + React Testing Library
+- **CI/CD:** GitHub Actions
 
-## Expanding the ESLint configuration
+---
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Features
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+- JWT-based authentication with silent access-token refresh
+- Protected routing — unauthenticated users are redirected to login
+- Dashboard with key business metrics
+- Customer, order, invoice, payment, and service management screens
+- Server-side pagination on all list views
+- Responsive layout (desktop + mobile)
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+---
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Getting Started
 
+### Prerequisites
+
+- Node.js 20+
+- The backend API running locally or deployed (see [krc-pos-backend](https://github.com/KSRanasinghe/krc-pos-backend))
+
+### Environment Variables
+
+Copy `.env.example` to `.env.local` and set the backend URL:
+
+| Variable | Description | Default |
+|---|---|---|
+| `VITE_API_BASE_URL` | Base URL of the backend API | `http://localhost:8080` |
+
+> Vite env vars are baked in at build time — a redeploy is required after changing this value in a hosted environment.
+
+### Running Locally
+
+```bash
+git clone https://github.com/KSRanasinghe/krc-pos-frontend.git
+cd krc-pos-frontend
+npm install
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+The app starts on `http://localhost:5173`.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+### Running Tests
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm run test
+```
+
+### Linting
+
+```bash
+npm run lint
+```
+
+### Building for Production
+
+```bash
+npm run build
+```
+
+Outputs a static build to `dist/`.
+
+---
+
+## CI/CD
+
+GitHub Actions runs on every push/PR: lint, test, and build. See [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+
+---
+
+## Project Structure
 
 ```
+src/
+├── api/          # Axios instance + API call definitions
+├── components/   # Shared/reusable components (layout, auth guards, ui)
+├── hooks/        # Custom React hooks
+├── pages/        # Route-level page components
+├── lib/          # Shared helpers
+├── types/        # TypeScript types
+└── utils/        # Utility functions
+```
+
+---
+
+## Deployment
+
+Deployed on Vercel, with automatic builds on push to `main`. SPA routing is handled via [`vercel.json`](vercel.json).
+
+---
+
+## License
+
+Private/internal project for KR Creations. Not currently licensed for public use.
