@@ -12,7 +12,7 @@ import { INV_STATUSES, InvoiceStatus, type InvoiceSummary } from '@/types';
 import { downloadFile } from '@/utils/downloadFile';
 import { FormatDate } from '@/utils/FormatDate';
 import { EllipsisVertical } from 'lucide-react';
-import React, { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import toast from 'react-hot-toast';
 
 function Invoice() {
