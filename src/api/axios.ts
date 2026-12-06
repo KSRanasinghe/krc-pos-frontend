@@ -1,7 +1,10 @@
 import axios from 'axios';
 
+//falls back to the local backend when no env var is set, e.g. running `npm run dev` with no .env.local
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
+
 const api = axios.create({
-    baseURL: 'http://localhost:8080',
+    baseURL: API_BASE_URL,
     headers: {
         'Content-Type': 'application/json'
     }
@@ -22,7 +25,7 @@ let refreshPromise: Promise<string> | null = null;
 
 const refreshAccessToken = async () => {
     const refreshToken = localStorage.getItem('refreshToken');
-    const response = await axios.post('http://localhost:8080/api/auth/refresh', null, {
+    const response = await axios.post(`${API_BASE_URL}/api/auth/refresh`, null, {
         params: { refreshToken }
     });
 
