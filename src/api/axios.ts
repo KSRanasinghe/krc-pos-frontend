@@ -25,9 +25,7 @@ let refreshPromise: Promise<string> | null = null;
 
 const refreshAccessToken = async () => {
     const refreshToken = localStorage.getItem('refreshToken');
-    const response = await axios.post(`${API_BASE_URL}/api/auth/refresh`, null, {
-        params: { refreshToken }
-    });
+    const response = await axios.post(`${API_BASE_URL}/api/auth/refresh`, { refreshToken });
 
     localStorage.setItem('accessToken', response.data.accessToken);
     localStorage.setItem('refreshToken', response.data.refreshToken);
